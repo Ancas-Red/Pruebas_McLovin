@@ -5,7 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.huaicos.api_demo import (
+    STATIC_DASHBOARD,
     TelemetriaEntrada,
+    estado,
     listar_quebradas,
     predecir_riesgo,
     simular_escenario,
@@ -81,3 +83,5 @@ def test_api_endpoints() -> None:
     r_pred = predecir_riesgo(entrada)
     assert r_pred["nivel_alerta"] == "ROJO"
     assert r_pred["probabilidad_huaico"] >= 0.80
+    assert STATIC_DASHBOARD.exists()
+    assert estado()["estado"] == "operativo"

@@ -7,9 +7,11 @@ Ejecución local:
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Dict, List
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from src.huaicos.config import QUEBRADAS_PILOTO
@@ -22,6 +24,8 @@ from src.huaicos.model_mindspore import (
     entrenar_y_evaluar,
     predecir_desde_propiedades,
 )
+
+STATIC_DASHBOARD = Path(__file__).resolve().parent / "static" / "index.html"
 
 app = FastAPI(
     title="SAT Hiperlocal de Huaicos — Huawei ICT Competition 2026–2027",
@@ -43,8 +47,13 @@ class TelemetriaEntrada(BaseModel):
     vibration_rms_m_s2: float = Field(..., ge=0.0, description="Vibración del terreno [m/s²]")
 
 
-@app.get("/")
-def raiz() -> Dict[str, str]:
+@app.get("/", include_in_schema=False)
+def dashboard() -> FileResponse:
+    return FileResponse(STATIC_DASHBOARD)
+
+
+@app.get("/api/huaicos/status")
+def estado() -> Dict[str, str]:
     return {
         "proyecto": "SAT Hiperlocal de Huaicos (Huawei ICT Competition 2026-2027)",
         "estado": "operativo",

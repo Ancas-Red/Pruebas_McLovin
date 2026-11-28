@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAT Hiperlocal de Huaicos — Huawei ICT Competition 2026–2027</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121c2e;
+      --panel-2: #18253c;
+      --border: #253552;
+      --text: #e6edf7;
+      --muted: #9fb0cc;
+      --accent: #e11d48;
+      --verde: #16a34a;
+      --amarillo: #eab308;
+      --naranja: #f97316;
+      --rojo: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .badge-huawei {
+      background: rgba(225, 29, 72, 0.16);
+      border: 1px solid rgba(225, 29, 72, 0.5);
+      color: #fda4af;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar span.label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-right: 4px;
+    }
+    button.btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button.btn:hover { filter: brightness(1.15); }
+    button.btn.active {
+      outline: 2px solid #60a5fa;
+      background: #1e3a5f;
+    }
+    button.btn-normal { border-left: 4px solid var(--verde); }
+    button.btn-mod { border-left: 4px solid var(--amarillo); }
+    button.btn-pre { border-left: 4px solid var(--naranja); }
+    button.btn-yaku { border-left: 4px solid var(--rojo); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1500px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #map {
+      height: 430px;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    @media (max-width: 720px) {
+      .metrics-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .metric-box .val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+    .metric-box .lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .ravines-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+    .ravine-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      border-left: 5px solid var(--verde);
+    }
+    .ravine-item.VERDE { border-left-color: var(--verde); }
+    .ravine-item.AMARILLO { border-left-color: var(--amarillo); }
+    .ravine-item.NARANJA { border-left-color: var(--naranja); }
+    .ravine-item.ROJO { border-left-color: var(--rojo); }
+
+    .ravine-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .ravine-title { font-weight: 700; font-size: 0.95rem; }
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .pill.VERDE { background: var(--verde); }
+    .pill.AMARILLO { background: #ca8a04; }
+    .pill.NARANJA { background: #ea580c; }
+    .pill.ROJO { background: var(--rojo); }
+
+    .vars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .vars-grid strong { color: var(--text); }
+    .action-text {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+    }
+    .manual-box {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .manual-box { grid-template-columns: 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    .manual-result {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>SAT Hiperlocal de Huaicos — Chosica &amp; Chaclacayo (UNI)</h1>
+      <p>Gemelo Digital IoT (Huawei Cloud IoTDA) + Predicción IA (MindSpore / ModelArts)</p>
+    </div>
+    <div class="badge-huawei">Huawei ICT Competition 2026–2027 · Rama Huaico-Huawei</div>
+  </header>
+
+  <div class="toolbar">
+    <span class="label">Simular escenario IoTDA en vivo:</span>
+    <button class="btn btn-normal" onclick="cargarEscenario('normal', this)">Normal (Seco)</button>
+    <button class="btn btn-mod" onclick="cargarEscenario('lluvia_moderada', this)">Lluvia Moderada</button>
+    <button class="btn btn-pre active" onclick="cargarEscenario('pre_huaico', this)">Pre-Huaico</button>
+    <button class="btn btn-yaku" onclick="cargarEscenario('extremo_yaku', this)">Extremo Yaku (2023)</button>
+    <a href="/docs" target="_blank" style="margin-left:auto;color:#93c5fd;font-size:0.82rem;text-decoration:none;">
+      API Swagger (/docs) ↗
+    </a>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>
+          <span>Mapa Hiperlocal de Quebradas Piloto</span>
+          <span id="escenario-actual" style="font-size:0.8rem;color:var(--muted);">Escenario: pre_huaico</span>
+        </h2>
+        <div id="map"></div>
+        <div class="metrics-row" id="metrics-row">
+          <div class="metric-box"><div class="val" id="m-acc">--</div><div class="lbl">Accuracy</div></div>
+          <div class="metric-box"><div class="val" id="m-rec">--</div><div class="lbl">Recall (Sensib.)</div></div>
+          <div class="metric-box"><div class="val" id="m-f1">--</div><div class="lbl">F1-Score</div></div>
+          <div class="metric-box"><div class="val" id="m-auc">--</div><div class="lbl">ROC-AUC</div></div>
+          <div class="metric-box"><div class="val" id="m-lat">--</div><div class="lbl">Latencia IA</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h2><span>Prueba Manual de Telemetría (1 Quebrada)</span></h2>
+        <div class="manual-box">
+          <div class="field">
+            <label>Quebrada</label>
+            <select id="in-q">
+              <option value="Q01_LIBERTAD">Q01_LIBERTAD (Chosica)</option>
+              <option value="Q02_QUIRIO">Q02_QUIRIO (Chosica)</option>
+              <option value="Q03_CAROSSIO">Q03_CAROSSIO (Chosica)</option>
+              <option value="Q04_PEDREGAL">Q04_PEDREGAL (Chosica)</option>
+              <option value="Q05_CONDORES">Q05_CONDORES (Chaclacayo)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Intensidad lluvia I [mm/h]</label>
+            <input id="in-i" type="number" step="0.1" value="4.5" />
+          </div>
+          <div class="field">
+            <label>Lluvia 24 h P24h [mm]</label>
+            <input id="in-p24" type="number" step="0.5" value="20.5" />
+          </div>
+          <div class="field">
+            <label>Lluvia 72 h P72h [mm]</label>
+            <input id="in-p72" type="number" step="0.5" value="32.0" />
+          </div>
+          <div class="field">
+            <label>Humedad suelo θ [m³/m³]</label>
+            <input id="in-theta" type="number" step="0.01" value="0.35" />
+          </div>
+          <div class="field">
+            <label>Tirante en cauce h [m]</label>
+            <input id="in-h" type="number" step="0.05" value="0.40" />
+          </div>
+          <div class="field">
+            <label>Vibración RMS [m/s²]</label>
+            <input id="in-vib" type="number" step="0.05" value="0.75" />
+          </div>
+          <div class="field" style="display:flex;align-items:flex-end;">
+            <button class="btn" style="width:100%;background:#2563eb;border-color:#3b82f6;" onclick="predecirManual()">
+              Evaluar con IA
+            </button>
+          </div>
+        </div>
+        <div class="manual-result" id="manual-result">
+          Pulsa <strong>Evaluar con IA</strong> para calcular probabilidad P_huaico, escorrentía SCS-CN [mm] y alerta.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Estado por Quebrada (Tiempo Real)</span>
+        <span style="font-size:0.78rem;color:var(--muted);">5 nodos activos</span>
+      </h2>
+      <div class="ravines-list" id="ravines-list">Cargando telemetría...</div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const COLORES = {
+      VERDE: "#16a34a",
+      AMARILLO: "#eab308",
+      NARANJA: "#f97316",
+      ROJO: "#dc2626",
+    };
+
+    const map = L.map("map").setView([-11.952, -76.725], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 18,
+    }).addTo(map);
+
+    let coordsPorId = {};
+    let markersLayer = L.layerGroup().addTo(map);
+
+    async function inicializar() {
+      const [rQ, rM] = await Promise.all([
+        fetch("/api/huaicos/quebradas").then((r) => r.json()),
+        fetch("/api/huaicos/metricas").then((r) => r.json()),
+      ]);
+      for (const q of rQ.quebradas) {
+        coordsPorId[q.quebrada_id] = q;
+      }
+      document.getElementById("m-acc").textContent = (rM.accuracy * 100).toFixed(1) + "%";
+      document.getElementById("m-rec").textContent = (rM.recall * 100).toFixed(1) + "%";
+      document.getElementById("m-f1").textContent = (rM.f1_score * 100).toFixed(1) + "%";
+      document.getElementById("m-auc").textContent = rM.roc_auc.toFixed(4);
+      document.getElementById("m-lat").textContent = rM.latencia_inferencia_ms + " ms";
+
+      await cargarEscenario("pre_huaico");
+    }
+
+    async function cargarEscenario(escenario, btnEl) {
+      if (btnEl) {
+        document.querySelectorAll(".toolbar button.btn").forEach((b) => b.classList.remove("active"));
+        btnEl.classList.add("active");
+      }
+      document.getElementById("escenario-actual").textContent = "Escenario: " + escenario;
+
+      const data = await fetch(`/api/huaicos/simular/${escenario}`).then((r) => r.json());
+      const lista = document.getElementById("ravines-list");
+      lista.innerHTML = "";
+      markersLayer.clearLayers();
+
+      for (const ev of data.evaluaciones) {
+        const meta = coordsPorId[ev.quebrada_id];
+        const v = ev.variables_entrada;
+        const probPct = (ev.probabilidad_huaico * 100).toFixed(1);
+
+        if (meta) {
+          const marker = L.circleMarker([meta.latitud_deg, meta.longitud_deg], {
+            radius: 11,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: COLORES[ev.nivel_alerta] || "#16a34a",
+            fillOpacity: 0.9,
+          }).addTo(markersLayer);
+
+          marker.bindPopup(
+            `<strong>${ev.nombre_quebrada}</strong> (${ev.distrito})<br/>` +
+            `Alerta: <strong>${ev.nivel_alerta}</strong> (${probPct}%)<br/>` +
+            `Lluvia 24h: ${v.rain_24h_mm} mm | I: ${v.rain_intensity_mm_h} mm/h<br/>` +
+            `Tirante h: ${v.flow_depth_m} m | Escorrentía SCS: ${ev.escorrentia_scs_mm} mm`
+          );
+        }
+
+        const item = document.createElement("div");
+        item.className = `ravine-item ${ev.nivel_alerta}`;
+        item.innerHTML = `
+          <div class="ravine-head">
+            <span class="ravine-title">${ev.nombre_quebrada} <small style="color:var(--muted);">(${ev.distrito})</small></span>
+            <span class="pill ${ev.nivel_alerta}">${ev.nivel_alerta} · ${probPct}%</span>
+          </div>
+          <div class="vars-grid">
+            <div>I: <strong>${v.rain_intensity_mm_h} mm/h</strong></div>
+            <div>P24h: <strong>${v.rain_24h_mm} mm</strong></div>
+            <div>Q_esc: <strong>${ev.escorrentia_scs_mm} mm</strong></div>
+            <div>θ suelo: <strong>${v.soil_moisture_m3_m3} m³/m³</strong></div>
+            <div>Tirante h: <strong>${v.flow_depth_m} m</strong></div>
+            <div>Vibrac.: <strong>${v.vibration_rms_m_s2} m/s²</strong></div>
+          </div>
+          <div class="action-text">${ev.accion_recomendada}</div>
+        `;
+        lista.appendChild(item);
+      }
+    }
+
+    async function predecirManual() {
+      const payload = {
+        quebrada_id: document.getElementById("in-q").value,
+        rain_intensity_mm_h: parseFloat(document.getElementById("in-i").value),
+        rain_24h_mm: parseFloat(document.getElementById("in-p24").value),
+        rain_72h_mm: parseFloat(document.getElementById("in-p72").value),
+        soil_moisture_m3_m3: parseFloat(document.getElementById("in-theta").value),
+        flow_depth_m: parseFloat(document.getElementById("in-h").value),
+        vibration_rms_m_s2: parseFloat(document.getElementById("in-vib").value),
+      };
+      const res = await fetch("/api/huaicos/predecir", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }).then((r) => r.json());
+
+      const box = document.getElementById("manual-result");
+      box.innerHTML = `
+        <strong>${res.nombre_quebrada}</strong> →
+        <span class="pill ${res.nivel_alerta}">${res.nivel_alerta} (${(res.probabilidad_huaico * 100).toFixed(1)}%)</span>
+        · Escorrentía SCS-CN: <strong>${res.escorrentia_scs_mm} mm</strong>
+        · Latencia: <strong>${res.latencia_inferencia_ms} ms</strong><br/>
+        <span style="color:var(--muted);">${res.accion_recomendada}</span>
+      `;
+    }
+
+    inicializar();
+  </script>
+</body>
+</html>
