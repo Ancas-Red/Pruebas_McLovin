@@ -26,7 +26,7 @@ app = FastAPI(title="GeoBot Áncash API", version="2.1")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
-    allow_origin_regex=r"^https://[a-z0-9-]+\.(trycloudflare\.com|ngrok-free\.app|ngrok-free\.dev|ngrok\.app)$",
+    allow_origin_regex=r"^https://[a-z0-9-]+\.(trycloudflare\.com|ngrok-free\.app|ngrok-free\.dev|ngrok\.app|up\.railway\.app|onrender\.com)$",
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )

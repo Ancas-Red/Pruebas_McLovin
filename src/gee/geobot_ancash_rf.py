@@ -298,7 +298,20 @@ def init_ee(force: bool = False) -> tuple[bool, str | None]:
             return True, None
         try:
             ee = _import_ee()
-            ee.Initialize(project=GEE_PROJECT_ID)
+            sa_raw = os.getenv("GEE_SERVICE_ACCOUNT_JSON", "").strip()
+            if sa_raw:
+                import base64
+
+                if not sa_raw.startswith("{"):
+                    sa_raw = base64.b64decode(sa_raw).decode("utf-8")
+                sa_info = json.loads(sa_raw)
+                sa_email = sa_info.get("client_email") or os.getenv("GEE_SERVICE_ACCOUNT_EMAIL", "").strip()
+                if not sa_email:
+                    raise ValueError("GEE_SERVICE_ACCOUNT_JSON no contiene client_email")
+                creds = ee.ServiceAccountCredentials(sa_email, key_data=sa_raw)
+                ee.Initialize(credentials=creds, project=GEE_PROJECT_ID)
+            else:
+                ee.Initialize(project=GEE_PROJECT_ID)
             _EE_INITIALIZED = True
             _EE_LAST_ERROR = None
             return True, None
