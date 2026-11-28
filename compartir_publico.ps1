@@ -42,10 +42,11 @@ $urlMostrada = $false
         Write-Host "========================================================================" -ForegroundColor Green
         Write-Host "  ENLACE PUBLICO LISTO (ya copiado al portapapeles - solo haz Ctrl+V):" -ForegroundColor Green
         Write-Host ""
-        Write-Host "    $url" -ForegroundColor Yellow
+        Write-Host "    Publico (compartir): $url" -ForegroundColor Yellow
+        Write-Host "    Local (tu laptop):   http://localhost:8000/" -ForegroundColor Cyan
         Write-Host ""
         Write-Host "  (Entra directo en Opera GX, Chrome, Edge, Safari y celular)" -ForegroundColor Cyan
-        Write-Host "  Para APAGAR el enlace publico: cierra esta ventana o pulsa Ctrl+C." -ForegroundColor DarkGray
+        Write-Host "  Para APAGAR todo: cierra estas 2 ventanas negras (o pulsa Ctrl+C)." -ForegroundColor DarkGray
         Write-Host "========================================================================" -ForegroundColor Green
         Write-Host ""
     } elseif ($line -match 'ERR|WRN|Registered tunnel connection') {

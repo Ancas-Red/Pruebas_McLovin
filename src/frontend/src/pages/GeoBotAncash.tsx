@@ -114,6 +114,14 @@ export function GeoBotAncash() {
   const oefaLayerRef = useRef<L.LayerGroup | null>(null);
   const clickMarkerRef = useRef<L.CircleMarker | null>(null);
   const provinceBoundsRef = useRef<Record<string, L.LatLngBounds>>({});
+  const showBlocksRef = useRef(showBlocks);
+  const showProvincesRef = useRef(showProvinces);
+  const showSamplesRef = useRef(showSamples);
+  const showOefaAllRef = useRef(showOefaAll);
+  showBlocksRef.current = showBlocks;
+  showProvincesRef.current = showProvinces;
+  showSamplesRef.current = showSamples;
+  showOefaAllRef.current = showOefaAll;
 
   const handleEvaluatePoint = useCallback(async (lat: number, lon: number) => {
     setActiveTab("evaluacion");
@@ -222,9 +230,10 @@ export function GeoBotAncash() {
     };
   }, [treeNum, status?.trees_synced]);
 
-  // Inicializar mapa Leaflet con maxZoom 22 (estilo QGIS)
+  // Inicializar mapa Leaflet con maxZoom 22 (estilo QGIS) — protegido contra doble montaje React StrictMode
   useEffect(() => {
     if (!mapDivRef.current || mapRef.current) return;
+    let cancelled = false;
     const map = L.map(mapDivRef.current, {
       center: [-9.45, -77.65],
       zoom: 8,
@@ -247,7 +256,8 @@ export function GeoBotAncash() {
     // 1. Malla de bloques espaciales 25 km × 25 km (Train verde vs Test naranja)
     fetchGeobotBlocks()
       .then((geo) => {
-        if (!mapRef.current) return;
+        if (cancelled || mapRef.current !== map) return;
+        if (blocksLayerRef.current) map.removeLayer(blocksLayerRef.current);
         const layer = L.geoJSON(geo, {
           style: (feat) => {
             const isTest = feat?.properties?.particion === "test";
@@ -266,14 +276,15 @@ export function GeoBotAncash() {
           },
         });
         blocksLayerRef.current = layer;
-        if (showBlocks) layer.addTo(mapRef.current);
+        if (showBlocksRef.current) layer.addTo(map);
       })
       .catch(() => undefined);
 
     // 2. Provincias de Áncash (20)
     fetchGeobotProvinces()
       .then((geo) => {
-        if (!mapRef.current) return;
+        if (cancelled || mapRef.current !== map) return;
+        if (provincesLayerRef.current) map.removeLayer(provincesLayerRef.current);
         const layer = L.geoJSON(geo, {
           style: {
             color: "#FFFF00",
@@ -290,14 +301,15 @@ export function GeoBotAncash() {
           },
         });
         provincesLayerRef.current = layer;
-        if (showProvinces) layer.addTo(mapRef.current);
+        if (showProvincesRef.current) layer.addTo(map);
       })
       .catch(() => undefined);
 
     // 3. Muestras diferenciadas: Botadero OEFA (Clase 1) vs No-Botadero (Clase 0) × Train vs Test
     fetchGeobotSamples()
       .then((geo) => {
-        if (!mapRef.current) return;
+        if (cancelled || mapRef.current !== map) return;
+        if (samplesLayerRef.current) map.removeLayer(samplesLayerRef.current);
         const group = L.layerGroup();
         for (const feat of geo.features) {
           if (feat.geometry.type !== "Point") continue;
@@ -306,9 +318,6 @@ export function GeoBotAncash() {
           const isBotadero = Number(p.clase) === 1;
           const isTest = p.particion === "test";
 
-          // Colores distintos por clase y partición:
-          // Botadero Train = Magenta con borde verde | Botadero Test = Rojo vivo con borde amarillo/naranja
-          // No-Botadero Train = Cian claro con borde azul | No-Botadero Test = Violeta con borde naranja
           const fillColor = isBotadero
             ? isTest
               ? "#ff1e56"
@@ -338,14 +347,15 @@ export function GeoBotAncash() {
           marker.addTo(group);
         }
         samplesLayerRef.current = group;
-        if (showSamples) group.addTo(mapRef.current);
+        if (showSamplesRef.current) group.addTo(map);
       })
       .catch(() => undefined);
 
     // 4. Capa completa de 170 botaderos OEFA (opcional si se quiere ver sin pseudoausencias)
     fetchGeobotBotaderos()
       .then((geo) => {
-        if (!mapRef.current) return;
+        if (cancelled || mapRef.current !== map) return;
+        if (oefaLayerRef.current) map.removeLayer(oefaLayerRef.current);
         const group = L.layerGroup();
         for (const feat of geo.features) {
           const p = (feat.properties || {}) as Record<string, unknown>;
@@ -379,11 +389,19 @@ export function GeoBotAncash() {
           marker.addTo(group);
         }
         oefaLayerRef.current = group;
-        if (showOefaAll) group.addTo(mapRef.current);
+        if (showOefaAllRef.current) group.addTo(map);
       })
       .catch(() => undefined);
 
     return () => {
+      cancelled = true;
+      blocksLayerRef.current = null;
+      provincesLayerRef.current = null;
+      samplesLayerRef.current = null;
+      oefaLayerRef.current = null;
+      clickMarkerRef.current = null;
+      geeTileRef.current = null;
+      baseLayerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -419,8 +437,8 @@ export function GeoBotAncash() {
       maxZoom: 22,
       attribution: "Google Earth Engine · GeoBot Áncash",
     }).addTo(map);
-    if (blocksLayerRef.current) blocksLayerRef.current.bringToFront();
-    if (provincesLayerRef.current) provincesLayerRef.current.bringToFront();
+    if (blocksLayerRef.current && map.hasLayer(blocksLayerRef.current)) blocksLayerRef.current.bringToFront();
+    if (provincesLayerRef.current && map.hasLayer(provincesLayerRef.current)) provincesLayerRef.current.bringToFront();
   }, [tiles, geeLayer, opacity]);
 
   // Toggles de capas vectoriales
