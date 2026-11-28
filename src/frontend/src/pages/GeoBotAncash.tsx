@@ -686,13 +686,76 @@ export function GeoBotAncash() {
           </div>
 
           <div className="geobot__legend">
-            <strong>Susceptibilidad a botaderos (RF 100 árboles)</strong>
-            <div className="geobot__legend-bar" />
-            <div className="geobot__legend-labels">
-              <span>0% Muy baja</span>
-              <span>50% Umbral</span>
-              <span>100% Muy alta</span>
-            </div>
+            {geeLayer === "susceptibilidad" && (
+              <>
+                <strong>Susceptibilidad a botaderos (RF 100 árboles)</strong>
+                <div
+                  className="geobot__legend-bar"
+                  style={{
+                    background: "linear-gradient(90deg, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027)",
+                  }}
+                />
+                <div className="geobot__legend-labels">
+                  <span>0% Muy baja</span>
+                  <span>50% Umbral</span>
+                  <span>100% Muy alta</span>
+                </div>
+              </>
+            )}
+
+            {geeLayer === "anom_termica" && (
+              <>
+                <strong>Anomalía térmica LST 2025 (°C)</strong>
+                <div
+                  className="geobot__legend-bar"
+                  style={{ background: "linear-gradient(90deg, #2c7bb6, #ffffbf, #d7191c)" }}
+                />
+                <div className="geobot__legend-labels">
+                  <span>−5 °C (más frío)</span>
+                  <span>+2,5 °C</span>
+                  <span>+10 °C (más cálido)</span>
+                </div>
+              </>
+            )}
+
+            {geeLayer === "dist_hidrica" && (
+              <>
+                <strong>Proximidad hídrica IGN+ANA+JRC (m)</strong>
+                <div
+                  className="geobot__legend-bar"
+                  style={{ background: "linear-gradient(90deg, #08519c, #6baed6, #eff3ff)" }}
+                />
+                <div className="geobot__legend-labels">
+                  <span>0 m (cauce)</span>
+                  <span>2 500 m</span>
+                  <span>&ge; 5 000 m</span>
+                </div>
+              </>
+            )}
+
+            {geeLayer === "uso_suelo" && (
+              <>
+                <strong>Uso de suelo (Dynamic World 2025)</strong>
+                <div className="geobot__legend-grid" style={{ marginTop: 5, paddingTop: 4, borderTop: "none" }}>
+                  {[
+                    ["#419bdf", "0 Agua"],
+                    ["#397d49", "1 Árboles"],
+                    ["#88b053", "2 Pasto"],
+                    ["#7a87c6", "3 Veg. inund."],
+                    ["#e49635", "4 Cultivos"],
+                    ["#dfc35a", "5 Matorral"],
+                    ["#c4281b", "6 Urbano"],
+                    ["#a59b8f", "7 Suelo desn."],
+                    ["#b39fe1", "8 Nieve/Hielo"],
+                  ].map(([col, lbl]) => (
+                    <span key={lbl} className="geobot__legend-item">
+                      <i className="geobot__swatch" style={{ background: col }} />
+                      {lbl}
+                    </span>
+                  ))}
+                </div>
+              </>
+            )}
 
             <div className="geobot__legend-grid">
               <span className="geobot__legend-item">
