@@ -2,14 +2,20 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  plugins: [react()],
-  // Rutas relativas: permite abrir la build desde cualquier subcarpeta o file://
-  base: "./",
+  plugins: [
+    react(),
+    {
+      name: "strip-same-origin-crossorigin-for-ngrok",
+      transformIndexHtml(html) {
+        // Quitar `crossorigin` en scripts/CSS del mismo origen para que navegadores estrictos
+        // (Edge/Safari/móvil) envíen siempre la cookie `abuse_interstitial` de ngrok al cargar JS/CSS.
+        return html.replace(/ crossorigin(?=[\s>])/g, "");
+      },
+    },
+  ],
+  base: "/",
   server: {
     port: 5173,
-    // El frontend solo habla con /api/v1. En desarrollo Vite reenvia al backend
-    // de Tom (FastAPI en :8000). Si el backend no esta levantado, la app usa
-    // sus fixtures locales y lo indica en pantalla.
     proxy: {
       "/api": {
         target: "http://localhost:8000",

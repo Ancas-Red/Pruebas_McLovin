@@ -61,12 +61,15 @@ if (DIST_DIR / "assets").exists():
 
 @app.get("/{full_path:path}")
 def serve_frontend(full_path: str):
-    if full_path.startswith("api/"):
-        raise HTTPException(status_code=404, detail="Endpoint API no encontrado")
+    if full_path.startswith("api/") or full_path.startswith("assets/"):
+        raise HTTPException(status_code=404, detail="Recurso no encontrado")
     candidate = DIST_DIR / full_path
     if full_path and candidate.is_file():
         return FileResponse(str(candidate))
     index_file = DIST_DIR / "index.html"
     if index_file.exists():
-        return FileResponse(str(index_file))
+        return FileResponse(
+            str(index_file),
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+        )
     return {"status": "ok", "app": "GeoBot Áncash", "message": "Compila el frontend con npm.cmd run build en src/frontend."}
