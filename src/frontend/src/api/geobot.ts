@@ -235,6 +235,8 @@ export const fetchGeobotTiles = (layer = "susceptibilidad", refresh = false) =>
   reqJson<GeobotTilesResponse>(
     `/tiles?layer=${encodeURIComponent(layer)}${refresh ? "&refresh=true" : ""}`
   );
+export const fetchGeobotContrastCases = () =>
+  reqJson<{ cases: ContrastCase[] }>("/contrast-cases");
 
 export const evaluateGeobot = (body: { lat?: number; lon?: number; province?: string }) =>
   reqJson<GeobotEvalResult>("/evaluate", {

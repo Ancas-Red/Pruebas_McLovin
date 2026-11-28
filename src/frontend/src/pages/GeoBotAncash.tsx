@@ -17,6 +17,7 @@ import {
   evaluateGeobot,
   fetchGeobotBlocks,
   fetchGeobotBotaderos,
+  fetchGeobotContrastCases,
   fetchGeobotMetrics,
   fetchGeobotProvinces,
   fetchGeobotSamples,
@@ -152,6 +153,13 @@ const BASEMAPS: Record<
 export function GeoBotAncash() {
   const [status, setStatus] = useState<GeobotStatus | null>(null);
   const [metrics, setMetrics] = useState<GeobotMetrics | null>(null);
+  const [contrastCases, setContrastCases] = useState<
+    { name: string; lat: number; lon: number; susceptibility_pct?: number; level?: string }[]
+  >([
+    { name: "Relleno Sanitario de Pongor (Independencia)", lat: -9.46, lon: -77.54 },
+    { name: "Celda Transitoria El Santa (Km 413)", lat: -9.12, lon: -78.48 },
+    { name: "Pampa La Carbonera (Nuevo Chimbote)", lat: -9.13, lon: -78.49 },
+  ]);
   const [layerTiles, setLayerTiles] = useState<Partial<Record<GeeLayerKey, GeobotTileLayer>>>({});
   const layerTilesRef = useRef<Partial<Record<GeeLayerKey, GeobotTileLayer>>>({});
   const [tilesLoading, setTilesLoading] = useState(false);
@@ -277,6 +285,13 @@ export function GeoBotAncash() {
         if (!alive) return;
         setStatus(st);
         setMetrics(mt);
+        if (st.ee_initialized) {
+          fetchGeobotContrastCases()
+            .then((res) => {
+              if (alive && res.cases?.length) setContrastCases(res.cases);
+            })
+            .catch(() => undefined);
+        }
       } catch (err) {
         if (!alive) return;
         setTilesError(
@@ -974,29 +989,29 @@ export function GeoBotAncash() {
                   )}
                 </div>
 
-                {metrics?.contrast_cases_ancash && metrics.contrast_cases_ancash.length > 0 && (
-                  <div className="geobot__card">
-                    <h3>Casos de contraste en Áncash (clic para evaluar)</h3>
-                    <div className="geobot__case-list">
-                      {metrics.contrast_cases_ancash.map((c) => (
-                        <button
-                          key={c.name}
-                          type="button"
-                          className="geobot__case-btn"
-                          onClick={() => {
-                            mapRef.current?.setView([c.lat, c.lon], 15);
-                            handleEvaluatePoint(c.lat, c.lon);
-                          }}
-                        >
-                          <span>{c.name}</span>
-                          <strong style={{ color: "var(--acid)" }}>
-                            {c.susceptibility_pct}% · {c.level}
-                          </strong>
-                        </button>
-                      ))}
-                    </div>
+                <div className="geobot__card">
+                  <h3>Casos de contraste en Áncash (evaluación en vivo GEE)</h3>
+                  <div className="geobot__case-list">
+                    {contrastCases.map((c) => (
+                      <button
+                        key={c.name}
+                        type="button"
+                        className="geobot__case-btn"
+                        onClick={() => {
+                          mapRef.current?.setView([c.lat, c.lon], 15);
+                          handleEvaluatePoint(c.lat, c.lon);
+                        }}
+                      >
+                        <span>{c.name}</span>
+                        <strong style={{ color: "var(--acid)" }}>
+                          {c.susceptibility_pct !== undefined
+                            ? `${c.susceptibility_pct}% · ${c.level}`
+                            : "Evaluar en vivo →"}
+                        </strong>
+                      </button>
+                    ))}
                   </div>
-                )}
+                </div>
 
                 {metrics?.oefa_audit_note && (
                   <div className="geobot__banner geobot__banner--info">

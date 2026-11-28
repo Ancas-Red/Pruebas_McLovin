@@ -184,6 +184,15 @@ def geobot_tiles(layer: str = "susceptibilidad", refresh: bool = False):
         raise HTTPException(status_code=503, detail=str(exc))
 
 
+@router.get("/contrast-cases")
+def geobot_contrast_cases(refresh: bool = False):
+    """Evalúa los 3 casos de contraste en Áncash en vivo desde el Asset activo."""
+    try:
+        return {"cases": gee_rf.get_contrast_cases(force_refresh=refresh)}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
 @router.post("/evaluate")
 def geobot_evaluate(req: EvaluateRequest):
     if req.province:

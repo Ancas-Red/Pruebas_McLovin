@@ -818,25 +818,37 @@
       "name": "Relleno Sanitario de Pongor (Independencia)",
       "lat": -9.46,
       "lon": -77.54,
-      "susceptibility": 0.9023,
-      "susceptibility_pct": 90.2,
-      "level": "Muy alta"
+      "susceptibility": 0.8902,
+      "susceptibility_pct": 89.0,
+      "level": "Muy alta",
+      "category_code": "CAT-5",
+      "dist_vias_m": 54.3,
+      "dist_hidrica_m": 100.0,
+      "lst_c": 23.31
     },
     {
       "name": "Celda Transitoria El Santa (Km 413)",
       "lat": -9.12,
       "lon": -78.48,
-      "susceptibility": 0.4825,
-      "susceptibility_pct": 48.2,
-      "level": "Media"
+      "susceptibility": 0.3563,
+      "susceptibility_pct": 35.6,
+      "level": "Baja",
+      "category_code": "CAT-2",
+      "dist_vias_m": 245.1,
+      "dist_hidrica_m": 7440.4,
+      "lst_c": 41.76
     },
     {
       "name": "Pampa La Carbonera (Nuevo Chimbote)",
       "lat": -9.13,
       "lon": -78.49,
-      "susceptibility": 0.6768,
-      "susceptibility_pct": 67.7,
-      "level": "Alta"
+      "susceptibility": 0.7315,
+      "susceptibility_pct": 73.1,
+      "level": "Alta",
+      "category_code": "CAT-4",
+      "dist_vias_m": 6.9,
+      "dist_hidrica_m": 7826.2,
+      "lst_c": 37.4
     }
   ],
   "tree_limitations_note": "Cada árbol individual del Random Forest se entrena con una muestra bootstrap (~63,2 % del conjunto de entrenamiento) y evalúa solo 4 variables aleatorias por corte (variablesPerSplit=4), deteniéndose con minLeafPopulation=2. La susceptibilidad final es el voto promedio de los 100 árboles.",

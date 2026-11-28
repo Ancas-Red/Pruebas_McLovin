@@ -482,6 +482,7 @@ _RESOLVED_ASSET_ID: str | None = None
 _ASSET_CHECKED_AT: float = 0.0
 
 _LAYER_TILES_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+_CONTRAST_CACHE: tuple[float, list[dict[str, Any]]] | None = None
 _TILES_TTL_S = 2 * 3600.0
 _SESSION_PIPELINE: dict[str, Any] | None = None
 
@@ -1343,6 +1344,59 @@ def get_tile_layers(layer_key: str = "susceptibilidad", force_refresh: bool = Fa
         "layers": {key: layer_payload},
         "available_layers": available,
     }
+
+
+def get_contrast_cases(force_refresh: bool = False) -> list[dict[str, Any]]:
+    """Evalúa los 3 casos de contraste de Áncash directamente sobre el Asset activo (sin datos fijos)."""
+    global _CONTRAST_CACHE
+    now = time.monotonic()
+    if not force_refresh and _CONTRAST_CACHE and (now - _CONTRAST_CACHE[0]) < _TILES_TTL_S:
+        return _CONTRAST_CACHE[1]
+
+    ok, err = init_ee()
+    if not ok:
+        raise RuntimeError(f"GEE no disponible: {err}")
+    ee = _import_ee()
+
+    stack, _, _ = get_active_stack_image()
+    casos_fc = ee.FeatureCollection(
+        [
+            ee.Feature(
+                ee.Geometry.Point([-77.54, -9.46]),
+                {"caso": "Relleno Sanitario de Pongor (Independencia)", "lat": -9.46, "lon": -77.54},
+            ),
+            ee.Feature(
+                ee.Geometry.Point([-78.48, -9.12]),
+                {"caso": "Celda Transitoria El Santa (Km 413)", "lat": -9.12, "lon": -78.48},
+            ),
+            ee.Feature(
+                ee.Geometry.Point([-78.49, -9.13]),
+                {"caso": "Pampa La Carbonera (Nuevo Chimbote)", "lat": -9.13, "lon": -78.49},
+            ),
+        ]
+    )
+    res = stack.reduceRegions(collection=casos_fc, reducer=ee.Reducer.first(), scale=30).getInfo() or {}
+    out: list[dict[str, Any]] = []
+    for feat in res.get("features", []):
+        props = feat.get("properties", {})
+        s = float(props.get("Susceptibilidad") or 0.0)
+        cat = _classify_category(s)
+        out.append(
+            {
+                "name": props.get("caso"),
+                "lat": props.get("lat"),
+                "lon": props.get("lon"),
+                "susceptibility": round(s, 4),
+                "susceptibility_pct": round(s * 100.0, 1),
+                "level": cat["level"],
+                "category_code": cat["code"],
+                "dist_vias_m": round(float(props.get("Dist_Vias") or 0.0), 1),
+                "dist_hidrica_m": round(float(props.get("Dist_Hidrica") or 0.0), 1),
+                "lst_c": round(float(props.get("LST_C") or 0.0), 2),
+            }
+        )
+    _CONTRAST_CACHE = (now, out)
+    return out
 
 
 def _round_vars(vals: dict[str, Any]) -> dict[str, float | None]:
