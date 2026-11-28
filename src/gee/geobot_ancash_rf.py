@@ -273,14 +273,215 @@ PALETA_DW = {
 PALETA_LST_ANOM = {"min": -5, "max": 10, "palette": ["#2c7bb6", "#ffffbf", "#d7191c"]}
 PALETA_HIDRICA = {"min": 0, "max": 5000, "palette": ["#08519c", "#6baed6", "#eff3ff"]}
 
+# Configuración de las 18 capas raster del Asset (Susceptibilidad + 17 variables predictoras)
+LAYER_CONFIGS: dict[str, dict[str, Any]] = {
+    "susceptibilidad": {
+        "band": "Susceptibilidad",
+        "name": "Susceptibilidad a botaderos (RF 17 vars)",
+        "group": "Resultado del modelo",
+        "min": 0.0,
+        "max": 1.0,
+        "palette": PALETA_RIESGO["palette"],
+        "min_label": "0% Muy baja",
+        "mid_label": "50% Umbral",
+        "max_label": "100% Muy alta",
+    },
+    "ndvi": {
+        "band": "NDVI",
+        "name": "01 · NDVI (Vegetación S2 2025)",
+        "group": "Espectrales (Sentinel-2)",
+        "min": -0.2,
+        "max": 0.8,
+        "palette": ["#964B00", "#FFFFCC", "#006400"],
+        "min_label": "-0.2 (Sin veg.)",
+        "mid_label": "0.3",
+        "max_label": "0.8 (Densa)",
+    },
+    "ndbi": {
+        "band": "NDBI",
+        "name": "02 · NDBI (Área construida S2 2025)",
+        "group": "Espectrales (Sentinel-2)",
+        "min": -0.5,
+        "max": 0.5,
+        "palette": ["#006400", "#FFFFFF", "#B22222"],
+        "min_label": "-0.5 (Veg.)",
+        "mid_label": "0.0",
+        "max_label": "+0.5 (Urbano/Exp.)",
+    },
+    "bsi": {
+        "band": "BSI",
+        "name": "03 · BSI (Suelo desnudo S2 2025)",
+        "group": "Espectrales (Sentinel-2)",
+        "min": -0.5,
+        "max": 0.5,
+        "palette": ["#006400", "#FFFFCC", "#8B4513"],
+        "min_label": "-0.5 (Cubierto)",
+        "mid_label": "0.0",
+        "max_label": "+0.5 (Suelo desnudo)",
+    },
+    "lst_c": {
+        "band": "LST_C",
+        "name": "04 · LST_C (Temperatura superficial °C)",
+        "group": "Térmicas (Landsat 8/9)",
+        "min": 0,
+        "max": 45,
+        "palette": ["#313695", "#FFFFBF", "#A50026"],
+        "min_label": "0 °C",
+        "mid_label": "22.5 °C",
+        "max_label": "45 °C",
+    },
+    "anom_termica": {
+        "band": "Anom_Termica",
+        "name": "05 · Anomalía térmica LST (°C)",
+        "group": "Térmicas (Landsat 8/9)",
+        "min": -5,
+        "max": 10,
+        "palette": PALETA_LST_ANOM["palette"],
+        "min_label": "-5 °C (Frío)",
+        "mid_label": "+2.5 °C",
+        "max_label": "+10 °C (Cálido)",
+    },
+    "pendiente": {
+        "band": "Pendiente",
+        "name": "06 · Pendiente del terreno (°)",
+        "group": "Topografía (SRTM 30 m)",
+        "min": 0,
+        "max": 60,
+        "palette": ["#FFFFCC", "#FD8D3C", "#800026"],
+        "min_label": "0° (Plano)",
+        "mid_label": "30°",
+        "max_label": "60° (Escarpado)",
+    },
+    "elevacion": {
+        "band": "Elevacion",
+        "name": "07 · Elevación SRTM (m s. n. m.)",
+        "group": "Topografía (SRTM 30 m)",
+        "min": 0,
+        "max": 6000,
+        "palette": ["#006837", "#FFFFBF", "#8C510A", "#FFFFFF"],
+        "min_label": "0 m",
+        "mid_label": "3 000 m",
+        "max_label": "6 000 m",
+    },
+    "dist_vias": {
+        "band": "Dist_Vias",
+        "name": "08 · Distancia a vías OSM (m)",
+        "group": "Proximidad espacial",
+        "min": 0,
+        "max": 10000,
+        "palette": ["#d73027", "#fee08b", "#08306B"],
+        "min_label": "0 m (Junto a vía)",
+        "mid_label": "5 000 m",
+        "max_label": ">= 10 000 m",
+    },
+    "dist_ccpp": {
+        "band": "Dist_CCPP",
+        "name": "09 · Distancia a centros poblados INEI (m)",
+        "group": "Proximidad espacial",
+        "min": 0,
+        "max": 15000,
+        "palette": ["#d73027", "#fee08b", "#08306B"],
+        "min_label": "0 m (Cerca CCPP)",
+        "mid_label": "7 500 m",
+        "max_label": ">= 15 000 m",
+    },
+    "dist_hidrica": {
+        "band": "Dist_Hidrica",
+        "name": "10 · Proximidad hídrica IGN+ANA+JRC (m)",
+        "group": "Proximidad espacial",
+        "min": 0,
+        "max": 5000,
+        "palette": PALETA_HIDRICA["palette"],
+        "min_label": "0 m (Cauce)",
+        "mid_label": "2 500 m",
+        "max_label": ">= 5 000 m",
+    },
+    "densidad_pob": {
+        "band": "Densidad_Pob",
+        "name": "11 · Densidad poblacional GHSL 2025",
+        "group": "Demografía (GHSL)",
+        "min": 0,
+        "max": 50,
+        "palette": ["#ffffff", "#feb24c", "#e31a1c"],
+        "min_label": "0 hab/ha",
+        "mid_label": "25 hab/ha",
+        "max_label": ">= 50 hab/ha",
+    },
+    "pob_influencia_1km": {
+        "band": "Pob_Influencia_1km",
+        "name": "12 · Influencia poblacional 1 km (GHSL)",
+        "group": "Demografía (GHSL)",
+        "min": 0,
+        "max": 50,
+        "palette": ["#ffffff", "#feb24c", "#e31a1c"],
+        "min_label": "0 hab",
+        "mid_label": "25 hab",
+        "max_label": ">= 50 hab",
+    },
+    "uso_suelo": {
+        "band": "Uso_Suelo",
+        "name": "13 · Uso de suelo (Dynamic World 2025)",
+        "group": "Cobertura terrestre",
+        "min": 0,
+        "max": 8,
+        "palette": PALETA_DW["palette"],
+        "min_label": "0 Agua",
+        "mid_label": "4 Cultivos",
+        "max_label": "8 Nieve",
+    },
+    "delta_ndvi": {
+        "band": "Delta_NDVI",
+        "name": "14 · Delta NDVI (2020 → 2025)",
+        "group": "Cambio multitemporal (2020→2025)",
+        "min": -0.4,
+        "max": 0.4,
+        "palette": ["#D73027", "#FFFFFF", "#1A9850"],
+        "min_label": "-0.4 (Pérdida veg.)",
+        "mid_label": "0.0",
+        "max_label": "+0.4 (Ganancia)",
+    },
+    "delta_bsi": {
+        "band": "Delta_BSI",
+        "name": "15 · Delta BSI (2020 → 2025)",
+        "group": "Cambio multitemporal (2020→2025)",
+        "min": -0.4,
+        "max": 0.4,
+        "palette": ["#2166AC", "#FFFFFF", "#B2182B"],
+        "min_label": "-0.4 (Menos suelo)",
+        "mid_label": "0.0",
+        "max_label": "+0.4 (Más suelo/res.)",
+    },
+    "delta_lst": {
+        "band": "Delta_LST",
+        "name": "16 · Delta LST térmica (2020 → 2025 °C)",
+        "group": "Cambio multitemporal (2020→2025)",
+        "min": -10,
+        "max": 10,
+        "palette": ["#2166AC", "#FFFFFF", "#B2182B"],
+        "min_label": "-10 °C",
+        "mid_label": "0 °C",
+        "max_label": "+10 °C",
+    },
+    "delta_pob": {
+        "band": "Delta_Pob",
+        "name": "17 · Delta población (2020 → 2025)",
+        "group": "Cambio multitemporal (2020→2025)",
+        "min": -20,
+        "max": 20,
+        "palette": ["#2166AC", "#FFFFFF", "#B2182B"],
+        "min_label": "-20 hab",
+        "mid_label": "0",
+        "max_label": "+20 hab",
+    },
+}
+
 _EE_LOCK = threading.Lock()
 _EE_INITIALIZED = False
 _EE_LAST_ERROR: str | None = None
 _RESOLVED_ASSET_ID: str | None = None
 _ASSET_CHECKED_AT: float = 0.0
 
-_TILES_CACHE: dict[str, Any] | None = None
-_TILES_CACHED_AT: float = 0.0
+_LAYER_TILES_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 _TILES_TTL_S = 2 * 3600.0
 _SESSION_PIPELINE: dict[str, Any] | None = None
 
@@ -1092,61 +1293,56 @@ def start_asset_export(
     }
 
 
-def get_tile_layers(force_refresh: bool = False) -> dict[str, Any]:
-    global _TILES_CACHE, _TILES_CACHED_AT
-    now = time.monotonic()
-    if not force_refresh and _TILES_CACHE and (now - _TILES_CACHED_AT) < _TILES_TTL_S:
-        return _TILES_CACHE
+def get_tile_layers(layer_key: str = "susceptibilidad", force_refresh: bool = False) -> dict[str, Any]:
+    """Genera bajo demanda la URL XYZ (`getMapId`) de la capa solicitada (Susceptibilidad o
+    cualquiera de las 17 variables) y la cachea 2 horas en memoria para ahorrar EECU."""
+    key = (layer_key or "susceptibilidad").strip().lower()
+    if key not in LAYER_CONFIGS:
+        raise ValueError(f"Capa GEE desconocida: {layer_key}")
 
     ok, err = init_ee()
     if not ok:
         raise RuntimeError(f"GEE no disponible: {err}")
 
+    now = time.monotonic()
+    hit = _LAYER_TILES_CACHE.get(key)
     stack, mode, asset_id = get_active_stack_image()
-    susc_map = stack.select("Susceptibilidad").getMapId(PALETA_RIESGO)
-    anom_map = stack.select("Anom_Termica").getMapId(PALETA_LST_ANOM)
-    hidro_map = stack.select("Dist_Hidrica").getMapId(PALETA_HIDRICA)
-    dw_map = stack.select("Uso_Suelo").getMapId(PALETA_DW)
 
-    result = {
+    if not force_refresh and hit and (now - hit[0]) < _TILES_TTL_S:
+        layer_payload = hit[1]
+    else:
+        cfg = LAYER_CONFIGS[key]
+        vis = {"min": cfg["min"], "max": cfg["max"], "palette": cfg["palette"]}
+        map_id = stack.select(cfg["band"]).getMapId(vis)
+        layer_payload = {
+            "key": key,
+            "band": cfg["band"],
+            "name": cfg["name"],
+            "group": cfg["group"],
+            "url": map_id["tile_fetcher"].url_format,
+            "palette": cfg["palette"],
+            "min": cfg["min"],
+            "max": cfg["max"],
+            "min_label": cfg["min_label"],
+            "mid_label": cfg["mid_label"],
+            "max_label": cfg["max_label"],
+        }
+        _LAYER_TILES_CACHE[key] = (now, layer_payload)
+
+    available = [
+        {"key": k, "name": v["name"], "group": v["group"]}
+        for k, v in LAYER_CONFIGS.items()
+    ]
+    return {
         "mode": mode,
         "active_asset": asset_id,
         "cached_at": datetime.now(timezone.utc).isoformat(),
         "ttl_seconds": int(_TILES_TTL_S),
-        "layers": {
-            "susceptibilidad": {
-                "name": "Susceptibilidad a botaderos (17 variables)",
-                "url": susc_map["tile_fetcher"].url_format,
-                "palette": PALETA_RIESGO["palette"],
-                "min": 0.0,
-                "max": 1.0,
-            },
-            "anom_termica": {
-                "name": "Anomalía térmica LST (°C)",
-                "url": anom_map["tile_fetcher"].url_format,
-                "palette": PALETA_LST_ANOM["palette"],
-                "min": -5,
-                "max": 10,
-            },
-            "dist_hidrica": {
-                "name": "Proximidad hídrica (m)",
-                "url": hidro_map["tile_fetcher"].url_format,
-                "palette": PALETA_HIDRICA["palette"],
-                "min": 0,
-                "max": 5000,
-            },
-            "uso_suelo": {
-                "name": "Uso de suelo (Dynamic World 2025)",
-                "url": dw_map["tile_fetcher"].url_format,
-                "palette": PALETA_DW["palette"],
-                "min": 0,
-                "max": 8,
-            },
-        },
+        "layer_key": key,
+        "layer": layer_payload,
+        "layers": {key: layer_payload},
+        "available_layers": available,
     }
-    _TILES_CACHE = result
-    _TILES_CACHED_AT = now
-    return result
 
 
 def _round_vars(vals: dict[str, Any]) -> dict[str, float | None]:

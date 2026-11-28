@@ -28,14 +28,89 @@ import {
   type GeobotEvalResult,
   type GeobotMetrics,
   type GeobotStatus,
-  type GeobotTilesResponse,
+  type GeobotTileLayer,
   type GeobotTreeResponse,
 } from "../api/geobot";
 import "../styles/geobot.css";
 
 type PanelTab = "evaluacion" | "metricas" | "arboles" | "fuentes";
 type BasemapId = "google_sat" | "google_hyb" | "osm" | "opentopo" | "esri_sat";
-type GeeLayerKey = "susceptibilidad" | "anom_termica" | "dist_hidrica" | "uso_suelo";
+type GeeLayerKey =
+  | "susceptibilidad"
+  | "ndvi"
+  | "ndbi"
+  | "bsi"
+  | "lst_c"
+  | "anom_termica"
+  | "pendiente"
+  | "elevacion"
+  | "dist_vias"
+  | "dist_ccpp"
+  | "dist_hidrica"
+  | "densidad_pob"
+  | "pob_influencia_1km"
+  | "uso_suelo"
+  | "delta_ndvi"
+  | "delta_bsi"
+  | "delta_lst"
+  | "delta_pob";
+
+const GEE_LAYER_GROUPS: { label: string; items: { key: GeeLayerKey; label: string }[] }[] = [
+  {
+    label: "Resultado del modelo",
+    items: [{ key: "susceptibilidad", label: "Susceptibilidad RF (17 vars)" }],
+  },
+  {
+    label: "Espectrales (Sentinel-2 2025)",
+    items: [
+      { key: "ndvi", label: "01 · NDVI (Vegetación)" },
+      { key: "ndbi", label: "02 · NDBI (Área construida)" },
+      { key: "bsi", label: "03 · BSI (Suelo desnudo)" },
+    ],
+  },
+  {
+    label: "Térmicas (Landsat 8/9 2025)",
+    items: [
+      { key: "lst_c", label: "04 · LST_C (Temp. superficial °C)" },
+      { key: "anom_termica", label: "05 · Anomalía térmica (°C)" },
+    ],
+  },
+  {
+    label: "Topografía (SRTM 30 m)",
+    items: [
+      { key: "pendiente", label: "06 · Pendiente (°)" },
+      { key: "elevacion", label: "07 · Elevación (m s. n. m.)" },
+    ],
+  },
+  {
+    label: "Proximidad espacial (m)",
+    items: [
+      { key: "dist_vias", label: "08 · Distancia a vías OSM (m)" },
+      { key: "dist_ccpp", label: "09 · Distancia a CCPP INEI (m)" },
+      { key: "dist_hidrica", label: "10 · Proximidad hídrica (m)" },
+    ],
+  },
+  {
+    label: "Demografía (GHSL 2025)",
+    items: [
+      { key: "densidad_pob", label: "11 · Densidad poblacional" },
+      { key: "pob_influencia_1km", label: "12 · Influencia poblacional 1 km" },
+    ],
+  },
+  {
+    label: "Cobertura terrestre",
+    items: [{ key: "uso_suelo", label: "13 · Uso de suelo (Dynamic World)" }],
+  },
+  {
+    label: "Cambio multitemporal (2020→2025)",
+    items: [
+      { key: "delta_ndvi", label: "14 · Delta NDVI" },
+      { key: "delta_bsi", label: "15 · Delta BSI" },
+      { key: "delta_lst", label: "16 · Delta LST (°C)" },
+      { key: "delta_pob", label: "17 · Delta población" },
+    ],
+  },
+];
 
 // Mapas base gratuitos usados en QGIS QuickMapServices con maxNativeZoom para permitir sobre-zoom hasta z22 sin errores
 const BASEMAPS: Record<
@@ -77,7 +152,8 @@ const BASEMAPS: Record<
 export function GeoBotAncash() {
   const [status, setStatus] = useState<GeobotStatus | null>(null);
   const [metrics, setMetrics] = useState<GeobotMetrics | null>(null);
-  const [tiles, setTiles] = useState<GeobotTilesResponse | null>(null);
+  const [layerTiles, setLayerTiles] = useState<Partial<Record<GeeLayerKey, GeobotTileLayer>>>({});
+  const layerTilesRef = useRef<Partial<Record<GeeLayerKey, GeobotTileLayer>>>({});
   const [tilesLoading, setTilesLoading] = useState(false);
   const [tilesError, setTilesError] = useState<string | null>(null);
 
@@ -174,12 +250,17 @@ export function GeoBotAncash() {
     }
   }, []);
 
-  const loadTiles = useCallback(async (refresh = false) => {
+  const loadLayerTiles = useCallback(async (layer: GeeLayerKey, refresh = false) => {
+    if (!refresh && layerTilesRef.current[layer]) {
+      return;
+    }
     setTilesLoading(true);
     setTilesError(null);
     try {
-      const t = await fetchGeobotTiles(refresh);
-      setTiles(t);
+      const t = await fetchGeobotTiles(layer, refresh);
+      const next = { ...layerTilesRef.current, [layer]: t.layer };
+      layerTilesRef.current = next;
+      setLayerTiles(next);
     } catch (err) {
       setTilesError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -196,9 +277,6 @@ export function GeoBotAncash() {
         if (!alive) return;
         setStatus(st);
         setMetrics(mt);
-        if (st.ee_initialized) {
-          loadTiles(false);
-        }
       } catch (err) {
         if (!alive) return;
         setTilesError(
@@ -209,7 +287,14 @@ export function GeoBotAncash() {
     return () => {
       alive = false;
     };
-  }, [loadTiles]);
+  }, []);
+
+  // Cargar bajo demanda la capa GEE seleccionada (y cachearla en memoria del navegador)
+  useEffect(() => {
+    if (status?.ee_initialized) {
+      loadLayerTiles(geeLayer, false);
+    }
+  }, [status?.ee_initialized, geeLayer, loadLayerTiles]);
 
   // Carga del árbol seleccionado (1..100) desde caché local
   useEffect(() => {
@@ -422,6 +507,8 @@ export function GeoBotAncash() {
   }, [basemap]);
 
   // Actualizar capa de mosaicos XYZ de GEE (con maxNativeZoom: 16, maxZoom: 22 para que nunca desaparezca al hacer zoom)
+  const activeTileLayer = layerTiles[geeLayer];
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -429,9 +516,8 @@ export function GeoBotAncash() {
       map.removeLayer(geeTileRef.current);
       geeTileRef.current = null;
     }
-    const layerInfo = tiles?.layers?.[geeLayer];
-    if (!layerInfo?.url) return;
-    geeTileRef.current = L.tileLayer(layerInfo.url, {
+    if (!activeTileLayer?.url) return;
+    geeTileRef.current = L.tileLayer(activeTileLayer.url, {
       opacity,
       maxNativeZoom: 16,
       maxZoom: 22,
@@ -439,7 +525,7 @@ export function GeoBotAncash() {
     }).addTo(map);
     if (blocksLayerRef.current && map.hasLayer(blocksLayerRef.current)) blocksLayerRef.current.bringToFront();
     if (provincesLayerRef.current && map.hasLayer(provincesLayerRef.current)) provincesLayerRef.current.bringToFront();
-  }, [tiles, geeLayer, opacity]);
+  }, [activeTileLayer, opacity]);
 
   // Toggles de capas vectoriales
   useEffect(() => {
@@ -539,10 +625,10 @@ export function GeoBotAncash() {
         <button
           type="button"
           className="geobot__btn geobot__btn--accent"
-          onClick={() => loadTiles(true)}
+          onClick={() => loadLayerTiles(geeLayer, true)}
           disabled={tilesLoading || !status?.ee_initialized}
         >
-          {tilesLoading ? "Cargando tiles..." : "Refrescar mapa GEE"}
+          {tilesLoading ? "Cargando capa..." : "Refrescar mapa GEE"}
         </button>
 
         <button
@@ -625,17 +711,22 @@ export function GeoBotAncash() {
             </div>
 
             <div className="geobot__control-box">
-              <label htmlFor="gb-layer">Capa GEE:</label>
+              <label htmlFor="gb-layer">Capa GEE (18):</label>
               <select
                 id="gb-layer"
                 className="geobot__select"
                 value={geeLayer}
                 onChange={(e) => setGeeLayer(e.target.value as GeeLayerKey)}
               >
-                <option value="susceptibilidad">Susceptibilidad RF (17 vars)</option>
-                <option value="anom_termica">Anomalía térmica LST (°C)</option>
-                <option value="dist_hidrica">Proximidad hídrica (m)</option>
-                <option value="uso_suelo">Uso de suelo (Dynamic World 2025)</option>
+                {GEE_LAYER_GROUPS.map((grp) => (
+                  <optgroup key={grp.label} label={grp.label}>
+                    {grp.items.map((it) => (
+                      <option key={it.key} value={it.key}>
+                        {it.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
               <input
                 type="range"
@@ -686,56 +777,9 @@ export function GeoBotAncash() {
           </div>
 
           <div className="geobot__legend">
-            {geeLayer === "susceptibilidad" && (
+            {geeLayer === "uso_suelo" ? (
               <>
-                <strong>Susceptibilidad a botaderos (RF 100 árboles)</strong>
-                <div
-                  className="geobot__legend-bar"
-                  style={{
-                    background: "linear-gradient(90deg, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027)",
-                  }}
-                />
-                <div className="geobot__legend-labels">
-                  <span>0% Muy baja</span>
-                  <span>50% Umbral</span>
-                  <span>100% Muy alta</span>
-                </div>
-              </>
-            )}
-
-            {geeLayer === "anom_termica" && (
-              <>
-                <strong>Anomalía térmica LST 2025 (°C)</strong>
-                <div
-                  className="geobot__legend-bar"
-                  style={{ background: "linear-gradient(90deg, #2c7bb6, #ffffbf, #d7191c)" }}
-                />
-                <div className="geobot__legend-labels">
-                  <span>−5 °C (más frío)</span>
-                  <span>+2,5 °C</span>
-                  <span>+10 °C (más cálido)</span>
-                </div>
-              </>
-            )}
-
-            {geeLayer === "dist_hidrica" && (
-              <>
-                <strong>Proximidad hídrica IGN+ANA+JRC (m)</strong>
-                <div
-                  className="geobot__legend-bar"
-                  style={{ background: "linear-gradient(90deg, #08519c, #6baed6, #eff3ff)" }}
-                />
-                <div className="geobot__legend-labels">
-                  <span>0 m (cauce)</span>
-                  <span>2 500 m</span>
-                  <span>&ge; 5 000 m</span>
-                </div>
-              </>
-            )}
-
-            {geeLayer === "uso_suelo" && (
-              <>
-                <strong>Uso de suelo (Dynamic World 2025)</strong>
+                <strong>13 · Uso de suelo (Dynamic World 2025)</strong>
                 <div className="geobot__legend-grid" style={{ marginTop: 5, paddingTop: 4, borderTop: "none" }}>
                   {[
                     ["#419bdf", "0 Agua"],
@@ -753,6 +797,29 @@ export function GeoBotAncash() {
                       {lbl}
                     </span>
                   ))}
+                </div>
+              </>
+            ) : activeTileLayer ? (
+              <>
+                <strong>{activeTileLayer.name}</strong>
+                <div
+                  className="geobot__legend-bar"
+                  style={{ background: `linear-gradient(90deg, ${activeTileLayer.palette.join(", ")})` }}
+                />
+                <div className="geobot__legend-labels">
+                  <span>{activeTileLayer.min_label}</span>
+                  <span>{activeTileLayer.mid_label}</span>
+                  <span>{activeTileLayer.max_label}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <strong>Susceptibilidad a botaderos (RF 100 árboles)</strong>
+                <div className="geobot__legend-bar" />
+                <div className="geobot__legend-labels">
+                  <span>0% Muy baja</span>
+                  <span>50% Umbral</span>
+                  <span>100% Muy alta</span>
                 </div>
               </>
             )}

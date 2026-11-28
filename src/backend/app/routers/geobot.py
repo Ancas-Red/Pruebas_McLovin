@@ -175,9 +175,11 @@ def geobot_samples_geojson():
 
 
 @router.get("/tiles")
-def geobot_tiles(refresh: bool = False):
+def geobot_tiles(layer: str = "susceptibilidad", refresh: bool = False):
     try:
-        return gee_rf.get_tile_layers(force_refresh=refresh)
+        return gee_rf.get_tile_layers(layer_key=layer, force_refresh=refresh)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc))
 

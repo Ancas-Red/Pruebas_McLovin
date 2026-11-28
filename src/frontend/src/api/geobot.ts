@@ -145,11 +145,17 @@ export interface GeobotTreeResponse {
 }
 
 export interface GeobotTileLayer {
+  key: string;
+  band: string;
   name: string;
+  group: string;
   url: string;
   palette: string[];
   min: number;
   max: number;
+  min_label: string;
+  mid_label: string;
+  max_label: string;
 }
 
 export interface GeobotTilesResponse {
@@ -157,7 +163,10 @@ export interface GeobotTilesResponse {
   active_asset: string | null;
   cached_at: string;
   ttl_seconds: number;
+  layer_key: string;
+  layer: GeobotTileLayer;
   layers: Record<string, GeobotTileLayer>;
+  available_layers: { key: string; name: string; group: string }[];
 }
 
 export interface GeobotEvalResult {
@@ -222,8 +231,10 @@ export const fetchGeobotProvinces = () => reqJson<GeoJSON.FeatureCollection>("/g
 export const fetchGeobotBotaderos = () => reqJson<GeoJSON.FeatureCollection>("/geo/botaderos");
 export const fetchGeobotBlocks = () => reqJson<GeoJSON.FeatureCollection>("/geo/blocks");
 export const fetchGeobotSamples = () => reqJson<GeoJSON.FeatureCollection>("/geo/samples");
-export const fetchGeobotTiles = (refresh = false) =>
-  reqJson<GeobotTilesResponse>(`/tiles${refresh ? "?refresh=true" : ""}`);
+export const fetchGeobotTiles = (layer = "susceptibilidad", refresh = false) =>
+  reqJson<GeobotTilesResponse>(
+    `/tiles?layer=${encodeURIComponent(layer)}${refresh ? "&refresh=true" : ""}`
+  );
 
 export const evaluateGeobot = (body: { lat?: number; lon?: number; province?: string }) =>
   reqJson<GeobotEvalResult>("/evaluate", {
