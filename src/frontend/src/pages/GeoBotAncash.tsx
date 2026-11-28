@@ -17,6 +17,7 @@ import {
   YAxis,
 } from "recharts";
 import { Logo } from "../components/Logo";
+import { GeoBotChat } from "../components/GeoBotChat";
 import {
   evaluateGeobot,
   fetchGeobotBlocks,
@@ -2990,6 +2991,12 @@ export function GeoBotAncash() {
           </div>
         </div>
       )}
+      {/* ==================== CHATBOT EN TIEMPO REAL (GEMINI 3.8 FLASH) ==================== */}
+      <GeoBotChat
+        chatEnabled={Boolean(status?.chat_enabled)}
+        evalResult={evalResult}
+        selectedLabel={selectedLabel}
+      />
     </div>
   );
 }

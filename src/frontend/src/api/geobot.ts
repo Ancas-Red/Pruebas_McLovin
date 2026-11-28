@@ -16,6 +16,8 @@ export interface GeobotStatus {
   samples_ready?: boolean;
   blocks_ready?: boolean;
   public_readonly?: boolean;
+  chat_enabled?: boolean;
+  chat_model?: string;
   provinces: string[];
 }
 
@@ -378,3 +380,19 @@ export const fetchGeobotVariability = (split: "all" | "test" | "train" = "all") 
   reqJson<VariabilityResponse>(`/variability?split=${encodeURIComponent(split)}`);
 
 export const fetchGeobotTreeOrder = () => reqJson<TreeOrderResponse>("/tree-order");
+
+export interface GeobotChatResponse {
+  reply: string;
+  interaction_id: string | null;
+  model: string;
+}
+
+export const sendGeobotChat = (body: {
+  message: string;
+  previous_interaction_id?: string | null;
+  eval_context?: Record<string, unknown> | null;
+}) =>
+  reqJson<GeobotChatResponse>("/chat", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });

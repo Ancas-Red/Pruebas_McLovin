@@ -6,3 +6,4 @@ earthengine-api>=1.0.0
 python-dotenv>=1.0.0
 pyproj>=3.6.0
 pyshp>=2.3.1
+google-genai>=2.30.1

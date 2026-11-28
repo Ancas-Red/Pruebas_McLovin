@@ -7,10 +7,10 @@ import os
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from src.backend.app.services import gis_export, rf_analytics
+from src.backend.app.services import geobot_chat, gis_export, rf_analytics
 from src.gee import geobot_ancash_rf as gee_rf
 
 router = APIRouter(prefix="/api/v1/geobot", tags=["GeoBot Áncash"])
@@ -83,6 +83,8 @@ def geobot_status():
         "samples_ready": SAMPLES_GEOJSON.exists(),
         "blocks_ready": BLOCKS_GEOJSON.exists(),
         "public_readonly": _is_public_readonly(),
+        "chat_enabled": geobot_chat.is_chat_configured(),
+        "chat_model": geobot_chat.DEFAULT_CHAT_MODEL,
         "provinces": gee_rf.PROVINCIAS_ANCASH,
     }
 
@@ -305,3 +307,30 @@ def geobot_evaluate(req: EvaluateRequest):
         status_code=400,
         detail="Indica 'province', ('lat','lon'), ('utm_east','utm_north') o un 'polygon' de >= 3 vértices.",
     )
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=1500)
+    previous_interaction_id: str | None = None
+    eval_context: dict[str, Any] | None = None
+
+
+@router.post("/chat")
+def geobot_chat_endpoint(req: ChatRequest, request: Request):
+    """Asistente conversacional en tiempo real con Gemini (gemini-3.8-flash)."""
+    client_ip = request.client.host if request.client else "anon"
+    try:
+        geobot_chat.check_rate_limit(client_ip)
+        cache = _load_model_cache()
+        return geobot_chat.ask_geobot_chat(
+            message=req.message,
+            model_cache=cache,
+            previous_interaction_id=req.previous_interaction_id,
+            eval_context=req.eval_context,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Asistente temporalmente no disponible: {exc}")
