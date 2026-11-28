@@ -891,17 +891,17 @@ def build_and_save_model_cache(
             .reduceRegions(collection=pipe["puntos_positivos"], reducer=ee.Reducer.first(), scale=100)
             .filter(ee.Filter.lt("first", 500))
             .size(),
-            "casos_eval": pipe["full_stack"].reduceRegions(
-                collection=casos_fc, reducer=ee.Reducer.first(), scale=30
-            ),
-            "samples_fc": samples_light,
         }
     ).getInfo()
 
-    # Guardar GeoJSON exacto de muestras Train/Test x Botadero/No-Botadero (0 EECU en web)
-    samples_fc = bundle.get("samples_fc") or {"type": "FeatureCollection", "features": []}
+    # FeatureCollections se obtienen directo con .getInfo() para preservar GeoJSON completo
+    samples_fc = samples_light.getInfo() or {"type": "FeatureCollection", "features": []}
     samples_path.parent.mkdir(parents=True, exist_ok=True)
     samples_path.write_text(json.dumps(samples_fc, ensure_ascii=False), encoding="utf-8")
+
+    casos_eval = pipe["full_stack"].reduceRegions(
+        collection=casos_fc, reducer=ee.Reducer.first(), scale=30
+    ).getInfo() or {}
 
     # Generar malla exacta 25 km × 25 km (0 EECU)
     if DEFAULT_PROVINCES_PATH.exists():
@@ -952,7 +952,6 @@ def build_and_save_model_cache(
         p1, p2 = roc_curve[i], roc_curve[i + 1]
         roc_auc += (p2["fpr"] - p1["fpr"]) * (p1["tpr"] + p2["tpr"]) / 2.0
 
-    casos_eval = bundle.get("casos_eval") or {}
     contrast_cases = []
     for feat in casos_eval.get("features", []):
         props = feat.get("properties", {})

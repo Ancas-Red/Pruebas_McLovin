@@ -813,7 +813,32 @@
       "tpr": 1.0
     }
   ],
-  "contrast_cases_ancash": [],
+  "contrast_cases_ancash": [
+    {
+      "name": "Relleno Sanitario de Pongor (Independencia)",
+      "lat": -9.46,
+      "lon": -77.54,
+      "susceptibility": 0.9023,
+      "susceptibility_pct": 90.2,
+      "level": "Muy alta"
+    },
+    {
+      "name": "Celda Transitoria El Santa (Km 413)",
+      "lat": -9.12,
+      "lon": -78.48,
+      "susceptibility": 0.4825,
+      "susceptibility_pct": 48.2,
+      "level": "Media"
+    },
+    {
+      "name": "Pampa La Carbonera (Nuevo Chimbote)",
+      "lat": -9.13,
+      "lon": -78.49,
+      "susceptibility": 0.6768,
+      "susceptibility_pct": 67.7,
+      "level": "Alta"
+    }
+  ],
   "tree_limitations_note": "Cada árbol individual del Random Forest se entrena con una muestra bootstrap (~63,2 % del conjunto de entrenamiento) y evalúa solo 4 variables aleatorias por corte (variablesPerSplit=4), deteniéndose con minLeafPopulation=2. La susceptibilidad final es el voto promedio de los 100 árboles.",
   "trees_raw": [
     "n= 134\nnode), split, n, loss, yval, (yprob)\n* denotes terminal node\n1) root 134 66.985 0 (0.50735 0.49265)\n 2) BSI<=0.183779 102 48.627 1 (0.39423 0.60577)\n  4) Dist_CCPP<=1236.46 73 24.986 1 (0.22667 0.77333)\n   8) Delta_Pob<=-0.000887454 16 0.0000 1 (0.055556 0.94444) *\n   9) Delta_Pob>-0.000887454 57 23.018 1 (0.28814 0.71186)\n    18) Dist_Vias<=187.470 43 8.8372 1 (0.13333 0.86667)\n     36) Elevacion<=4050.00 41 5.5610 1 (0.093023 0.90698)\n      72) LST_C<=29.1567 24 0.0000 1 (0.038462 0.96154) *\n      73) LST_C>29.1567 17 4.9412 1 (0.21053 0.78947)\n       146) NDVI<=0.266421 11 0.0000 1 (0.076923 0.92308) *\n       147) NDVI>0.266421 6 3.0000 0 (0.50000 0.50000)\n        294) Uso_Suelo<=4.50000 2 0.0000 1 (0.25000 0.75000) *\n        295) Uso_Suelo>4.50000 4 1.5000 0 (0.66667 0.33333) *\n     37) Elevacion>4050.00 2 0.0000 0 (0.75000 0.25000) *\n    19) Dist_Vias>187.470 14 4.7143 0 (0.75000 0.25000)\n     38) Delta_NDVI<=-0.00730334 6 3.0000 0 (0.50000 0.50000)\n      76) Dist_Hidrica<=2683.97 3 0.0000 0 (0.80000 0.20000) *\n      77) Dist_Hidrica>2683.97 3 0.0000 1 (0.20000 0.80000) *\n     39) Delta_NDVI>-0.00730334 8 0.0000 0 (0.90000 0.10000) *\n  5) Dist_CCPP>1236.46 29 8.2759 0 (0.80645 0.19355)\n   10) Dist_Vias<=134.374 5 1.6000 1 (0.28571 0.71429)\n    20) Dist_CCPP<=2131.54 3 0.0000 1 (0.20000 0.80000) *\n    21) Dist_CCPP>2131.54 2 1.0000 0 (0.50000 0.50000) *\n   11) Dist_Vias>134.374 24 1.9167 0 (0.92308 0.076923) *\n 3) BSI>0.183779 32 7.0000 0 (0.85294 0.14706)\n  6) Dist_CCPP<=1429.51 9 4.0000 0 (0.63636 0.36364)\n   12) Elevacion<=3543.50 5 2.4000 1 (0.42857 0.57143)\n    24) Anom_Termica<=4.97419 2 0.0000 1 (0.25000 0.75000) *\n    25) Anom_Termica>4.97419 3 1.3333 0 (0.60000 0.40000) *\n   13) Elevacion>3543.50 4 0.0000 0 (0.83333 0.16667) *\n  7) Dist_CCPP>1429.51 23 1.9130 0 (0.92000 0.080000) *\n",
