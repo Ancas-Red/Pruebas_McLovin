@@ -115,12 +115,16 @@ def geobot_tree(tree_number: int):
     }
 
 
+class QuotaConfirmRequest(BaseModel):
+    confirm_quota: bool = False
+
+
 @router.post("/sync-cache")
-def geobot_sync_cache():
-    if _is_public_readonly():
+def geobot_sync_cache(body: QuotaConfirmRequest | None = None):
+    if _is_public_readonly() and not (body and body.confirm_quota):
         raise HTTPException(
             status_code=403,
-            detail="Modo público de solo lectura activo (GEOBOT_PUBLIC_READONLY=1) para proteger la cuota EECU.",
+            detail="Debes confirmar el aviso de consumo de cuota EECU del grupo para ejecutar esta acción.",
         )
     try:
         data = gee_rf.build_and_save_model_cache(CACHE_PATH, SAMPLES_GEOJSON, BLOCKS_GEOJSON)
@@ -135,11 +139,11 @@ def geobot_sync_cache():
 
 
 @router.post("/export-asset")
-def geobot_export_asset():
-    if _is_public_readonly():
+def geobot_export_asset(body: QuotaConfirmRequest | None = None):
+    if _is_public_readonly() and not (body and body.confirm_quota):
         raise HTTPException(
             status_code=403,
-            detail="Modo público de solo lectura activo (GEOBOT_PUBLIC_READONLY=1) para proteger la cuota EECU.",
+            detail="Debes confirmar el aviso de consumo de cuota EECU del grupo para ejecutar esta acción.",
         )
     try:
         return gee_rf.start_asset_export()

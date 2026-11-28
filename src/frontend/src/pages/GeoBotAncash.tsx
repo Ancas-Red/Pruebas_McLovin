@@ -102,6 +102,7 @@ export function GeoBotAncash() {
 
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [pendingQuotaAction, setPendingQuotaAction] = useState<null | "sync" | "export">(null);
 
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -452,6 +453,7 @@ export function GeoBotAncash() {
   }, [showOefaAll]);
 
   const handleSyncCache = async () => {
+    setPendingQuotaAction(null);
     setActionBusy("sync");
     setActionMessage("Entrenando RF (100 árboles · 170 OEFA) una sola vez en GEE para actualizar caché y muestras...");
     try {
@@ -468,6 +470,7 @@ export function GeoBotAncash() {
   };
 
   const handleExportAsset = async () => {
+    setPendingQuotaAction(null);
     setActionBusy("export");
     setActionMessage("Lanzando tarea Export.image.toAsset (170 OEFA) en GEE...");
     try {
@@ -524,28 +527,61 @@ export function GeoBotAncash() {
           {tilesLoading ? "Cargando tiles..." : "Refrescar mapa GEE"}
         </button>
 
-        {!status?.public_readonly && (
-          <>
-            <button
-              type="button"
-              className="geobot__btn"
-              onClick={handleSyncCache}
-              disabled={actionBusy !== null || !status?.ee_initialized}
-            >
-              {actionBusy === "sync" ? "Sincronizando..." : "Re-sincronizar caché"}
-            </button>
+        <button
+          type="button"
+          className="geobot__btn geobot__btn--warn"
+          onClick={() => setPendingQuotaAction("sync")}
+          disabled={actionBusy !== null || !status?.ee_initialized}
+          title="⚠ Atención: re-entrena el Random Forest en Google Earth Engine y consume cuota EECU del grupo"
+        >
+          {actionBusy === "sync" ? "Sincronizando..." : "⚠ Re-sincronizar caché (GEE)"}
+        </button>
 
-            <button
-              type="button"
-              className="geobot__btn"
-              onClick={handleExportAsset}
-              disabled={actionBusy !== null || !status?.ee_initialized}
-            >
-              {actionBusy === "export" ? "Exportando..." : "Exportar Asset 30 m"}
-            </button>
-          </>
-        )}
+        <button
+          type="button"
+          className="geobot__btn geobot__btn--warn"
+          onClick={() => setPendingQuotaAction("export")}
+          disabled={actionBusy !== null || !status?.ee_initialized}
+          title="⚠ Atención: exporta el mapa completo de 30 m en Google Earth Engine y consume cuota EECU del grupo"
+        >
+          {actionBusy === "export" ? "Exportando..." : "⚠ Exportar Asset 30 m (GEE)"}
+        </button>
       </section>
+
+      {pendingQuotaAction && (
+        <div className="geobot__modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quota-warn-title">
+          <div className="geobot__modal">
+            <h2 id="quota-warn-title" className="geobot__modal-title">
+              ⚠ Aviso: esta acción consumirá cuota EECU del grupo
+            </h2>
+            <p className="geobot__modal-text">
+              {pendingQuotaAction === "sync"
+                ? "Vas a ejecutar «Re-sincronizar caché» directamente en Google Earth Engine (proyecto geobot-ancash-2026), lo cual re-entrena los 100 árboles del Random Forest y consume cuota EECU de la cuenta compartida del grupo."
+                : "Vas a ejecutar «Exportar Asset 30 m» directamente en Google Earth Engine (proyecto geobot-ancash-2026), lo cual recalcula el mapa de 17 variables de todo Áncash y consume cuota EECU de la cuenta compartida del grupo."}
+            </p>
+            <p className="geobot__modal-note">
+              Para explorar el mapa, cambiar provincias, evaluar puntos o ver métricas/árboles{" "}
+              <strong>NO necesitas ejecutar esto</strong> (la web ya usa el caché local y el Asset de 30 m).
+            </p>
+            <div className="geobot__modal-actions">
+              <button
+                type="button"
+                className="geobot__btn"
+                onClick={() => setPendingQuotaAction(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="geobot__btn geobot__btn--danger"
+                onClick={pendingQuotaAction === "sync" ? handleSyncCache : handleExportAsset}
+              >
+                Sí, continuar y consumir cuota del grupo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <section className="geobot__workspace">
         {/* Panel izquierdo: Mapa interactivo Leaflet (Zoom hasta 22 estilo QGIS) */}

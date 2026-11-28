@@ -234,10 +234,11 @@ export const evaluateGeobot = (body: { lat?: number; lon?: number; province?: st
 export const syncGeobotCache = () =>
   reqJson<{ status: string; trees_available: number; roc_auc: number; generated_at: string }>(
     "/sync-cache",
-    { method: "POST" }
+    { method: "POST", body: JSON.stringify({ confirm_quota: true }) }
   );
 
 export const triggerGeobotExport = () =>
   reqJson<{ task_id: string; asset_id: string; state: string; message: string }>("/export-asset", {
     method: "POST",
+    body: JSON.stringify({ confirm_quota: true }),
   });
