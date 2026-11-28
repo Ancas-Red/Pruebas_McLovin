@@ -37,7 +37,7 @@ if (-not $portBusy) {
 if ($ngrokDomain) {
     Write-Host "2) Abriendo túnel ngrok en tu URL FIJA: https://$ngrokDomain" -ForegroundColor Cyan
     Write-Host "   Para apagar el enlace público, cierra esta ventana o pulsa Ctrl+C." -ForegroundColor DarkGray
-    & $ngExe http --url=$ngrokDomain 8000
+    & $ngExe http --domain=$ngrokDomain 8000
 } else {
     Write-Host "2) Aviso: NGROK_DOMAIN está vacío en .env (usando URL temporal hasta que pongas tu dominio fijo)." -ForegroundColor Yellow
     & $ngExe http 8000
