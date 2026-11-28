@@ -255,3 +255,26 @@ export const triggerGeobotExport = () =>
     method: "POST",
     body: JSON.stringify({ confirm_quota: true }),
   });
+
+export interface RasterDownloadResponse {
+  layer_key: string;
+  band: string;
+  layer_name: string;
+  filename: string;
+  crs: string;
+  scale_m: number;
+  format: string;
+  mode: string;
+  active_asset: string | null;
+  url: string;
+}
+
+export const getVectorDownloadUrl = (
+  layer: "botaderos_oefa_170" | "provincias_ancash" | "bloques_25km" | "muestras_train_test",
+  fmt: "gpkg" | "shp" | "geojson"
+) => `${API_BASE}/geobot/download/vector?layer=${encodeURIComponent(layer)}&fmt=${encodeURIComponent(fmt)}`;
+
+export const requestRasterDownload = (layer: string, scale = 100) =>
+  reqJson<RasterDownloadResponse>(
+    `/download/raster?layer=${encodeURIComponent(layer)}&scale=${encodeURIComponent(String(scale))}`
+  );

@@ -7,9 +7,10 @@ import os
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
+from src.backend.app.services import gis_export
 from src.gee import geobot_ancash_rf as gee_rf
 
 router = APIRouter(prefix="/api/v1/geobot", tags=["GeoBot Áncash"])
@@ -189,6 +190,54 @@ def geobot_contrast_cases(refresh: bool = False):
     """Evalúa los 3 casos de contraste en Áncash en vivo desde el Asset activo."""
     try:
         return {"cases": gee_rf.get_contrast_cases(force_refresh=refresh)}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@router.get("/download/catalog")
+def geobot_download_catalog():
+    """Catálogo de capas vectoriales y raster descargables en EPSG:32718."""
+    vectors = [
+        {"key": k, "title": v["title"], "description": v["description"], "crs": "EPSG:32718"}
+        for k, v in gis_export.VECTOR_LAYER_META.items()
+    ]
+    rasters = [
+        {"key": k, "band": v["band"], "name": v["name"], "group": v["group"], "crs": "EPSG:32718"}
+        for k, v in gee_rf.LAYER_CONFIGS.items()
+    ]
+    return {"crs": "EPSG:32718", "vectors": vectors, "rasters": rasters}
+
+
+@router.get("/download/vector")
+def geobot_download_vector(layer: str = "botaderos_oefa_170", fmt: str = "gpkg"):
+    """Descarga una capa vectorial oficial proyectada a EPSG:32718 (GeoPackage, Shapefile .zip o GeoJSON)."""
+    try:
+        content, media_type, filename = gis_export.export_vector_utm18s(GEOBOT_DIR, layer, fmt)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Error al exportar capa SIG: {exc}")
+
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-GeoBot-CRS": "EPSG:32718",
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/download/raster")
+def geobot_download_raster(layer: str = "susceptibilidad", scale: int = 100):
+    """Genera URL temporal de descarga GeoTIFF (.tif) proyectada en EPSG:32718 directamente desde GEE."""
+    try:
+        return gee_rf.get_raster_download_url(layer_key=layer, scale=scale)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=503, detail=str(exc))
 

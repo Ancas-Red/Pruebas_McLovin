@@ -1399,6 +1399,80 @@ def get_contrast_cases(force_refresh: bool = False) -> list[dict[str, Any]]:
     return out
 
 
+_RASTER_DL_CACHE: dict[tuple[str, int], tuple[float, dict[str, Any]]] = {}
+
+
+def get_raster_download_url(layer_key: str = "susceptibilidad", scale: int = 100) -> dict[str, Any]:
+    """Genera una URL temporal de descarga GeoTIFF (.tif) proyectada en EPSG:32718 desde GEE.
+
+    Para respetar el límite de 32 MB de `Image.getDownloadURL` en todo el departamento de Áncash,
+    usa 100 m por defecto y aplica respaldo automático a 150 m o 200 m si una banda supera el límite.
+    """
+    key = (layer_key or "susceptibilidad").strip().lower()
+    if key not in LAYER_CONFIGS:
+        raise ValueError(f"Capa raster desconocida: {layer_key}")
+
+    req_scale = max(60, min(500, int(scale)))
+    now = time.monotonic()
+    hit = _RASTER_DL_CACHE.get((key, req_scale))
+    if hit and (now - hit[0]) < 1800.0:
+        return hit[1]
+
+    ok, err = init_ee()
+    if not ok:
+        raise RuntimeError(f"GEE no disponible: {err}")
+    ee = _import_ee()
+
+    cfg = LAYER_CONFIGS[key]
+    band = cfg["band"]
+    stack, mode, asset_id = get_active_stack_image()
+    ancash = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["limite"])
+    geom_ancash = ancash.geometry()
+
+    img = stack.select(band).clip(geom_ancash).toFloat()
+    safe_band = re.sub(r"[^A-Za-z0-9_]", "_", band)
+
+    candidate_scales = [req_scale]
+    for fallback in (120, 150, 200, 250):
+        if fallback > req_scale:
+            candidate_scales.append(fallback)
+
+    last_exc: Exception | None = None
+    for sc in candidate_scales:
+        try:
+            name = f"GeoBot_Ancash_{safe_band}_{sc}m_UTM18S"
+            url = img.getDownloadURL(
+                {
+                    "name": name,
+                    "region": geom_ancash,
+                    "scale": sc,
+                    "crs": "EPSG:32718",
+                    "format": "GEO_TIFF",
+                }
+            )
+            payload = {
+                "layer_key": key,
+                "band": band,
+                "layer_name": cfg["name"],
+                "filename": f"{name}.tif",
+                "crs": "EPSG:32718",
+                "scale_m": sc,
+                "format": "GEO_TIFF",
+                "mode": mode,
+                "active_asset": asset_id,
+                "url": url,
+            }
+            _RASTER_DL_CACHE[(key, req_scale)] = (now, payload)
+            return payload
+        except Exception as exc:
+            last_exc = exc
+            if "must be less than or equal to" in str(exc).lower() or "too large" in str(exc).lower() or "bytes" in str(exc).lower():
+                continue
+            raise
+
+    raise RuntimeError(f"No se pudo generar el enlace GeoTIFF para {band}: {last_exc}")
+
+
 def _round_vars(vals: dict[str, Any]) -> dict[str, float | None]:
     cleaned: dict[str, float | None] = {}
     for band in BANDAS_MODELO:

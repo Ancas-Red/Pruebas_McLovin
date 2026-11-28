@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Logo } from "../components/Logo";
 import {
   evaluateGeobot,
   fetchGeobotBlocks,
@@ -24,6 +25,8 @@ import {
   fetchGeobotStatus,
   fetchGeobotTiles,
   fetchGeobotTree,
+  getVectorDownloadUrl,
+  requestRasterDownload,
   syncGeobotCache,
   triggerGeobotExport,
   type GeobotEvalResult,
@@ -34,8 +37,10 @@ import {
 } from "../api/geobot";
 import "../styles/geobot.css";
 
-type PanelTab = "evaluacion" | "metricas" | "arboles" | "fuentes";
+type NavSection = "exploracion" | "validacion" | "modelo" | "metodologia";
+type AccordionKey = "provincias" | "capas" | "basemap" | "malla" | "coordenadas" | "filtros";
 type BasemapId = "google_sat" | "google_hyb" | "osm" | "opentopo" | "esri_sat";
+type VectorLayerKey = "botaderos_oefa_170" | "provincias_ancash" | "bloques_25km" | "muestras_train_test";
 type GeeLayerKey =
   | "susceptibilidad"
   | "ndvi"
@@ -55,6 +60,29 @@ type GeeLayerKey =
   | "delta_bsi"
   | "delta_lst"
   | "delta_pob";
+
+const VECTOR_DOWNLOAD_OPTIONS: { key: VectorLayerKey; label: string; desc: string }[] = [
+  {
+    key: "botaderos_oefa_170",
+    label: "Botaderos OEFA Áncash (170 puntos)",
+    desc: "Inventario oficial auditado (167 + 3 registros 2026) con atributos OEFA.",
+  },
+  {
+    key: "provincias_ancash",
+    label: "Provincias de Áncash (20 polígonos INEI)",
+    desc: "Límites provinciales oficiales INEI 2023 en UTM Zona 18S.",
+  },
+  {
+    key: "bloques_25km",
+    label: "Malla de validación espacial (98 bloques 25×25 km)",
+    desc: "Partición espacial Train (~80%) y Test (~20%) para evitar autocorrelación.",
+  },
+  {
+    key: "muestras_train_test",
+    label: "Muestras balanceadas Train / Test (340 puntos)",
+    desc: "170 botaderos OEFA (Clase 1) + 170 pseudoausencias (Clase 0).",
+  },
+];
 
 const GEE_LAYER_GROUPS: { label: string; items: { key: GeeLayerKey; label: string }[] }[] = [
   {
@@ -113,19 +141,18 @@ const GEE_LAYER_GROUPS: { label: string; items: { key: GeeLayerKey; label: strin
   },
 ];
 
-// Mapas base gratuitos usados en QGIS QuickMapServices con maxNativeZoom para permitir sobre-zoom hasta z22 sin errores
 const BASEMAPS: Record<
   BasemapId,
   { label: string; url: string; attribution: string; maxNativeZoom: number }
 > = {
   google_sat: {
-    label: "Google Satellite (QGIS · Zoom 22)",
+    label: "Google Satellite (Zoom 22)",
     url: "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
     attribution: "Google Satellite",
     maxNativeZoom: 20,
   },
   google_hyb: {
-    label: "Google Hybrid (Satélite + Etiquetas)",
+    label: "Google Hybrid (Satélite + Calles)",
     url: "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
     attribution: "Google Hybrid",
     maxNativeZoom: 20,
@@ -150,6 +177,69 @@ const BASEMAPS: Record<
   },
 };
 
+function clampPct(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(4, Math.min(100, Math.round(value)));
+}
+
+function SusceptibilityGauge({
+  pct,
+  level,
+  loading,
+}: {
+  pct: number | null;
+  level: string;
+  loading: boolean;
+}) {
+  const safePct = pct === null ? 0 : Math.max(0, Math.min(100, pct));
+  // Arco semicircular: radio 84, longitud PI * 84 ≈ 263.89
+  const arcLen = Math.PI * 84;
+  const dashOffset = arcLen * (1 - safePct / 100);
+
+  const strokeColor =
+    pct === null
+      ? "#3e6249"
+      : safePct >= 80
+        ? "#ff4a24"
+        : safePct >= 60
+          ? "#f59e0b"
+          : safePct >= 40
+            ? "#d8ff33"
+            : "#39e08a";
+
+  return (
+    <div className="gb-gauge-wrap">
+      <svg viewBox="0 0 220 126" className="gb-gauge-svg" role="img" aria-label="Indicador de susceptibilidad">
+        {/* Pista de fondo */}
+        <path
+          d="M 26 106 A 84 84 0 0 1 194 106"
+          fill="none"
+          stroke="#1a2c20"
+          strokeWidth="15"
+          strokeLinecap="round"
+        />
+        {/* Arco activo */}
+        <path
+          d="M 26 106 A 84 84 0 0 1 194 106"
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth="15"
+          strokeLinecap="round"
+          strokeDasharray={arcLen}
+          strokeDashoffset={loading ? arcLen * 0.5 : dashOffset}
+          style={{ transition: "stroke-dashoffset 0.55s ease, stroke 0.3s ease" }}
+        />
+        <text x="110" y="84" textAnchor="middle" className="gb-gauge-pct">
+          {loading ? "..." : pct !== null ? `${pct.toFixed(1)}%` : "—"}
+        </text>
+        <text x="110" y="106" textAnchor="middle" className="gb-gauge-level" fill={strokeColor}>
+          {loading ? "CONSULTANDO GEE" : (level || "SELECCIONA UN PUNTO").toUpperCase()}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
 export function GeoBotAncash() {
   const [status, setStatus] = useState<GeobotStatus | null>(null);
   const [metrics, setMetrics] = useState<GeobotMetrics | null>(null);
@@ -160,24 +250,44 @@ export function GeoBotAncash() {
     { name: "Celda Transitoria El Santa (Km 413)", lat: -9.12, lon: -78.48 },
     { name: "Pampa La Carbonera (Nuevo Chimbote)", lat: -9.13, lon: -78.49 },
   ]);
+
   const [layerTiles, setLayerTiles] = useState<Partial<Record<GeeLayerKey, GeobotTileLayer>>>({});
   const layerTilesRef = useRef<Partial<Record<GeeLayerKey, GeobotTileLayer>>>({});
   const [tilesLoading, setTilesLoading] = useState(false);
   const [tilesError, setTilesError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<PanelTab>("evaluacion");
+  const [activeNav, setActiveNav] = useState<NavSection>("exploracion");
+  const [openAcc, setOpenAcc] = useState<AccordionKey | null>("capas");
+
   const [basemap, setBasemap] = useState<BasemapId>("google_sat");
   const [geeLayer, setGeeLayer] = useState<GeeLayerKey>("susceptibilidad");
-  const [opacity, setOpacity] = useState(0.7);
+  const [opacity, setOpacity] = useState(0.72);
   const [showProvinces, setShowProvinces] = useState(true);
   const [showBlocks, setShowBlocks] = useState(true);
   const [showSamples, setShowSamples] = useState(true);
   const [showOefaAll, setShowOefaAll] = useState(false);
 
   const [selectedProvince, setSelectedProvince] = useState<string>("Todo Áncash");
+  const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
+  const [manualLat, setManualLat] = useState<string>("-9.13");
+  const [manualLon, setManualLon] = useState<string>("-78.49");
+
   const [evalResult, setEvalResult] = useState<GeobotEvalResult | null>(null);
   const [evalLoading, setEvalLoading] = useState(false);
   const [evalError, setEvalError] = useState<string | null>(null);
+  const [showVarsModal, setShowVarsModal] = useState(false);
+  const [showHelpModal, setShowHelpModal] = useState(false);
+
+  // Menús de cabecera (Descargas SIG y Ajustes GEE)
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
+  const [gearMenuOpen, setGearMenuOpen] = useState(false);
+  const [downloadTab, setDownloadTab] = useState<"vector" | "raster">("vector");
+  const [dlVectorLayer, setDlVectorLayer] = useState<VectorLayerKey>("botaderos_oefa_170");
+  const [dlRasterLayer, setDlRasterLayer] = useState<GeeLayerKey>("susceptibilidad");
+  const [dlRasterScale, setDlRasterScale] = useState<number>(100);
+  const [dlRasterBusy, setDlRasterBusy] = useState(false);
+  const [dlRasterResult, setDlRasterResult] = useState<{ url: string; filename: string; scale_m: number } | null>(null);
+  const [dlRasterError, setDlRasterError] = useState<string | null>(null);
 
   const [treeNum, setTreeNum] = useState<number>(1);
   const [treeData, setTreeData] = useState<GeobotTreeResponse | null>(null);
@@ -188,6 +298,7 @@ export function GeoBotAncash() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [pendingQuotaAction, setPendingQuotaAction] = useState<null | "sync" | "export">(null);
 
+  const headerMenusRef = useRef<HTMLDivElement | null>(null);
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const baseLayerRef = useRef<L.TileLayer | null>(null);
@@ -198,6 +309,8 @@ export function GeoBotAncash() {
   const oefaLayerRef = useRef<L.LayerGroup | null>(null);
   const clickMarkerRef = useRef<L.CircleMarker | null>(null);
   const provinceBoundsRef = useRef<Record<string, L.LatLngBounds>>({});
+  const initialEvalDoneRef = useRef(false);
+
   const showBlocksRef = useRef(showBlocks);
   const showProvincesRef = useRef(showProvinces);
   const showSamplesRef = useRef(showSamples);
@@ -207,10 +320,36 @@ export function GeoBotAncash() {
   showSamplesRef.current = showSamples;
   showOefaAllRef.current = showOefaAll;
 
-  const handleEvaluatePoint = useCallback(async (lat: number, lon: number) => {
-    setActiveTab("evaluacion");
+  // Cerrar menús desplegables de cabecera al hacer clic fuera
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (headerMenusRef.current && !headerMenusRef.current.contains(e.target as Node)) {
+        setDownloadMenuOpen(false);
+        setGearMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
+
+  // Reajustar tamaño del mapa Leaflet al volver a Exploración
+  useEffect(() => {
+    if (activeNav === "exploracion" && mapRef.current) {
+      const id = window.setTimeout(() => {
+        mapRef.current?.invalidateSize();
+      }, 60);
+      return () => window.clearTimeout(id);
+    }
+  }, [activeNav]);
+
+  const handleEvaluatePoint = useCallback(async (lat: number, lon: number, customLabel?: string) => {
+    setActiveNav("exploracion");
     setEvalLoading(true);
     setEvalError(null);
+    setSelectedLabel(customLabel || null);
+    setManualLat(lat.toFixed(4));
+    setManualLon(lon.toFixed(4));
+
     if (mapRef.current) {
       if (clickMarkerRef.current) {
         clickMarkerRef.current.setLatLng([lat, lon]);
@@ -218,9 +357,9 @@ export function GeoBotAncash() {
         clickMarkerRef.current = L.circleMarker([lat, lon], {
           radius: 7,
           color: "#040806",
-          weight: 2,
-          fillColor: "#00ffff",
-          fillOpacity: 0.95,
+          weight: 2.5,
+          fillColor: "#d8ff33",
+          fillOpacity: 0.96,
         }).addTo(mapRef.current);
       }
       clickMarkerRef.current.bringToFront();
@@ -237,6 +376,7 @@ export function GeoBotAncash() {
 
   const handleEvaluateProvince = useCallback(async (prov: string) => {
     setSelectedProvince(prov);
+    setSelectedLabel(null);
     if (prov === "Todo Áncash") {
       mapRef.current?.setView([-9.45, -77.65], 8);
       return;
@@ -245,7 +385,7 @@ export function GeoBotAncash() {
     if (bounds && mapRef.current) {
       mapRef.current.fitBounds(bounds, { padding: [24, 24], maxZoom: 12 });
     }
-    setActiveTab("evaluacion");
+    setActiveNav("exploracion");
     setEvalLoading(true);
     setEvalError(null);
     try {
@@ -276,7 +416,7 @@ export function GeoBotAncash() {
     }
   }, []);
 
-  // Carga inicial de estado y métricas locales (0 EECU)
+  // Carga inicial de estado, métricas y casos de contraste en vivo
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -291,20 +431,25 @@ export function GeoBotAncash() {
               if (alive && res.cases?.length) setContrastCases(res.cases);
             })
             .catch(() => undefined);
+          // Evaluación inicial real en vivo sobre Pampa La Carbonera (sin datos fijos)
+          if (!initialEvalDoneRef.current) {
+            initialEvalDoneRef.current = true;
+            handleEvaluatePoint(-9.13, -78.49, "Pampa La Carbonera (Nuevo Chimbote)");
+          }
         }
       } catch (err) {
         if (!alive) return;
         setTilesError(
-          `Backend FastAPI no disponible (${err instanceof Error ? err.message : String(err)}). Arranca uvicorn en el puerto 8000.`
+          `Backend FastAPI no disponible (${err instanceof Error ? err.message : String(err)}).`
         );
       }
     })();
     return () => {
       alive = false;
     };
-  }, []);
+  }, [handleEvaluatePoint]);
 
-  // Cargar bajo demanda la capa GEE seleccionada (y cachearla en memoria del navegador)
+  // Cargar bajo demanda la capa GEE seleccionada
   useEffect(() => {
     if (status?.ee_initialized) {
       loadLayerTiles(geeLayer, false);
@@ -353,7 +498,7 @@ export function GeoBotAncash() {
       handleEvaluatePoint(e.latlng.lat, e.latlng.lng);
     });
 
-    // 1. Malla de bloques espaciales 25 km × 25 km (Train verde vs Test naranja)
+    // 1. Malla de bloques espaciales 25 km × 25 km
     fetchGeobotBlocks()
       .then((geo) => {
         if (cancelled || mapRef.current !== map) return;
@@ -387,9 +532,9 @@ export function GeoBotAncash() {
         if (provincesLayerRef.current) map.removeLayer(provincesLayerRef.current);
         const layer = L.geoJSON(geo, {
           style: {
-            color: "#FFFF00",
-            weight: 1.5,
-            fillColor: "#FFFF00",
+            color: "#d8ff33",
+            weight: 1.4,
+            fillColor: "#d8ff33",
             fillOpacity: 0.02,
           },
           onEachFeature: (feat, lyr) => {
@@ -405,7 +550,7 @@ export function GeoBotAncash() {
       })
       .catch(() => undefined);
 
-    // 3. Muestras diferenciadas: Botadero OEFA (Clase 1) vs No-Botadero (Clase 0) × Train vs Test
+    // 3. Muestras Train / Test × C1 / C0
     fetchGeobotSamples()
       .then((geo) => {
         if (cancelled || mapRef.current !== map) return;
@@ -428,9 +573,9 @@ export function GeoBotAncash() {
           const strokeColor = isTest ? "#ffb224" : "#39e08a";
 
           const marker = L.circleMarker([lat, lon], {
-            radius: isBotadero ? (isTest ? 6.2 : 5.0) : isTest ? 5.2 : 4.2,
+            radius: isBotadero ? (isTest ? 6.0 : 4.8) : isTest ? 5.0 : 4.0,
             color: strokeColor,
-            weight: isTest ? 2.4 : 1.6,
+            weight: isTest ? 2.2 : 1.5,
             fillColor,
             fillOpacity: 0.92,
           });
@@ -451,7 +596,7 @@ export function GeoBotAncash() {
       })
       .catch(() => undefined);
 
-    // 4. Capa completa de 170 botaderos OEFA (opcional si se quiere ver sin pseudoausencias)
+    // 4. Solo botaderos OEFA (170)
     fetchGeobotBotaderos()
       .then((geo) => {
         if (cancelled || mapRef.current !== map) return;
@@ -507,7 +652,7 @@ export function GeoBotAncash() {
     };
   }, [handleEvaluatePoint]);
 
-  // Actualizar mapa base (QGIS-style high zoom)
+  // Actualizar mapa base
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -521,7 +666,7 @@ export function GeoBotAncash() {
     baseLayerRef.current.bringToBack();
   }, [basemap]);
 
-  // Actualizar capa de mosaicos XYZ de GEE (con maxNativeZoom: 16, maxZoom: 22 para que nunca desaparezca al hacer zoom)
+  // Actualizar capa XYZ de GEE
   const activeTileLayer = layerTiles[geeLayer];
 
   useEffect(() => {
@@ -577,7 +722,7 @@ export function GeoBotAncash() {
     setActionMessage("Entrenando RF (100 árboles · 170 OEFA) una sola vez en GEE para actualizar caché y muestras...");
     try {
       const res = await syncGeobotCache();
-      setActionMessage(`Caché actualizado: ${res.trees_available} árboles (ROC-AUC = ${res.roc_auc}). Recargando...`);
+      setActionMessage(`Caché actualizado: ${res.trees_available} árboles (ROC-AUC = ${res.roc_auc}).`);
       const [st, mt] = await Promise.all([fetchGeobotStatus(), fetchGeobotMetrics()]);
       setStatus(st);
       setMetrics(mt);
@@ -602,97 +747,1408 @@ export function GeoBotAncash() {
     }
   };
 
-  const toneSuffix = useMemo(() => {
-    const s = evalResult?.susceptibility ?? 0;
-    if (s >= 0.6) return "high";
-    if (s >= 0.4) return "mid";
-    return "low";
+  const handleRasterDownload = async () => {
+    setDlRasterBusy(true);
+    setDlRasterError(null);
+    setDlRasterResult(null);
+    try {
+      const res = await requestRasterDownload(dlRasterLayer, dlRasterScale);
+      setDlRasterResult({ url: res.url, filename: res.filename, scale_m: res.scale_m });
+      // Disparar descarga directa en el navegador desde GEE CDN
+      const a = document.createElement("a");
+      a.href = res.url;
+      a.download = res.filename;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (err) {
+      setDlRasterError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDlRasterBusy(false);
+    }
+  };
+
+  // Perfil ambiental (4 barras en vivo derivadas de las variables reales devueltas por GEE)
+  const envProfile = useMemo(() => {
+    const vars = evalResult?.variables;
+    if (!vars) {
+      return [
+        { name: "Vegetación", pct: 0, detail: "Sin punto", tone: "ok" as const },
+        { name: "Topografía", pct: 0, detail: "Sin punto", tone: "ok" as const },
+        { name: "Accesibilidad", pct: 0, detail: "Sin punto", tone: "ok" as const },
+        { name: "Temperatura", pct: 0, detail: "Sin punto", tone: "ok" as const },
+      ];
+    }
+    const ndvi = vars.NDVI ?? 0;
+    const pend = vars.Pendiente ?? 0;
+    const elev = vars.Elevacion ?? 0;
+    const distVias = vars.Dist_Vias ?? 5000;
+    const lst = vars.LST_C ?? 20;
+
+    // 1. Vegetación (NDVI de -0.2 a 0.8)
+    const vegPct = clampPct(((ndvi + 0.2) / 1.0) * 100);
+    // 2. Topografía (terreno llano = más favorable a vertido; mostramos pendiente normalizada 0..45°)
+    const topoPct = clampPct((pend / 45) * 100);
+    // 3. Accesibilidad (cerca de vía = alta accesibilidad: 0 m -> 100%, >= 4000 m -> 4%)
+    const accPct = clampPct((1 - Math.min(distVias, 4000) / 4000) * 100);
+    // 4. Temperatura superficial (LST_C de 0 a 45 °C)
+    const tempPct = clampPct((lst / 45) * 100);
+
+    return [
+      {
+        name: "Vegetación",
+        pct: vegPct,
+        detail: `NDVI ${ndvi.toFixed(2)}`,
+        tone: "ok" as const,
+      },
+      {
+        name: "Topografía",
+        pct: topoPct,
+        detail: `${pend.toFixed(1)}° · ${Math.round(elev)} m`,
+        tone: "ok" as const,
+      },
+      {
+        name: "Accesibilidad",
+        pct: accPct,
+        detail: `${Math.round(distVias).toLocaleString("es-PE")} m a vía`,
+        tone: accPct >= 75 ? ("high" as const) : accPct >= 45 ? ("warn" as const) : ("ok" as const),
+      },
+      {
+        name: "Temperatura",
+        pct: tempPct,
+        detail: `${lst.toFixed(1)} °C`,
+        tone: tempPct >= 72 ? ("high" as const) : tempPct >= 52 ? ("warn" as const) : ("ok" as const),
+      },
+    ];
   }, [evalResult]);
 
+  // Mapa rápido de peso global (%) por nombre de variable para conectar importancia <-> árboles
+  const globalWeightByVar = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const item of metrics?.feature_importance || []) {
+      map[item.variable] = item.weight_pct;
+    }
+    return map;
+  }, [metrics]);
+
+  const top3Vars = useMemo(() => (metrics?.feature_importance || []).slice(0, 3), [metrics]);
+
+  const toggleAccordion = (key: AccordionKey) => {
+    setOpenAcc((prev) => (prev === key ? null : key));
+  };
+
+  const applyFilterPreset = (preset: "riesgo" | "validacion" | "satelite") => {
+    if (preset === "riesgo") {
+      setGeeLayer("susceptibilidad");
+      setOpacity(0.76);
+      setShowBlocks(false);
+      setShowSamples(false);
+      setShowOefaAll(true);
+      setShowProvinces(true);
+    } else if (preset === "validacion") {
+      setGeeLayer("susceptibilidad");
+      setOpacity(0.65);
+      setShowBlocks(true);
+      setShowSamples(true);
+      setShowOefaAll(false);
+      setShowProvinces(true);
+    } else {
+      setOpacity(0.18);
+      setShowBlocks(false);
+      setShowSamples(false);
+      setShowOefaAll(true);
+      setShowProvinces(false);
+    }
+  };
+
+  const selectedVectorMeta = VECTOR_DOWNLOAD_OPTIONS.find((v) => v.key === dlVectorLayer) || VECTOR_DOWNLOAD_OPTIONS[0];
+
   return (
-    <main className="geobot">
-      {/* Barra superior de estado GEE */}
-      <section className="geobot__topbar">
-        <div className="geobot__title-block">
-          <h1 className="geobot__title">Modelo Predictivo · 170 Botaderos OEFA (Balanceo 1:1)</h1>
-          <span className="geobot__subtitle">
-            Proyecto Cloud: <strong>{status?.project_id || "geobot-ancash-2026"}</strong>
-          </span>
+    <div className="gb-shell">
+      {/* ==================== CABECERA ==================== */}
+      <header className="gb-header">
+        <div className="gb-brand">
+          <Logo size={36} tone="light" compact={false} animate />
+          <div className="gb-brand__text">
+            <span className="gb-brand__title">GeoBot Áncash</span>
+            <span className="gb-brand__sub">Inteligencia geoespacial ambiental · EPSG:32718 · FIA-UNI</span>
+          </div>
         </div>
 
-        <span
-          className={`geobot__pill ${
-            status?.precomputed_asset_ready
-              ? "geobot__pill--ok"
+        <div className="gb-header__right" ref={headerMenusRef}>
+          <span
+            className={`gb-status-pill ${
+              status?.precomputed_asset_ready
+                ? "gb-status-pill--ok"
+                : status?.ee_initialized
+                  ? "gb-status-pill--warn"
+                  : "gb-status-pill--err"
+            }`}
+            title={status?.active_stack_asset || status?.ee_error || ""}
+          >
+            {status?.precomputed_asset_ready
+              ? "● GEE 30 m activo"
               : status?.ee_initialized
-                ? "geobot__pill--warn"
-                : "geobot__pill--err"
-          }`}
-          title={status?.active_stack_asset || status?.ee_error || ""}
-        >
-          {status?.precomputed_asset_ready
-            ? "● GEE Asset 30 m activo (~95% menos EECU)"
-            : status?.ee_initialized
-              ? "● GEE en vivo (Asset exportándose)"
-              : "● Solo caché local (autenticar GEE)"}
-        </span>
+                ? "● GEE en vivo"
+                : "● Solo caché local"}
+          </span>
 
-        <button
-          type="button"
-          className="geobot__btn geobot__btn--accent"
-          onClick={() => loadLayerTiles(geeLayer, true)}
-          disabled={tilesLoading || !status?.ee_initialized}
-        >
-          {tilesLoading ? "Cargando capa..." : "Refrescar mapa GEE"}
-        </button>
+          {/* Desplegable de descargas SIG en EPSG:32718 */}
+          <div className="gb-dropdown-wrap">
+            <button
+              type="button"
+              className="gb-btn gb-btn--primary"
+              onClick={() => {
+                setDownloadMenuOpen((o) => !o);
+                setGearMenuOpen(false);
+              }}
+              aria-expanded={downloadMenuOpen}
+            >
+              <span>⬇ Descargar capas SIG</span>
+              <span style={{ fontSize: 10 }}>▾</span>
+            </button>
 
-        <button
-          type="button"
-          className="geobot__btn geobot__btn--warn"
-          onClick={() => setPendingQuotaAction("sync")}
-          disabled={actionBusy !== null || !status?.ee_initialized}
-          title="⚠ Atención: re-entrena el Random Forest en Google Earth Engine y consume cuota EECU del grupo"
-        >
-          {actionBusy === "sync" ? "Sincronizando..." : "⚠ Re-sincronizar caché (GEE)"}
-        </button>
+            {downloadMenuOpen && (
+              <div className="gb-popover" role="dialog" aria-label="Descargar capas SIG en EPSG:32718">
+                <div className="gb-popover__head">
+                  <span className="gb-popover__title">Exportación SIG georreferenciada</span>
+                  <span className="gb-crs-badge">EPSG:32718</span>
+                </div>
 
-        <button
-          type="button"
-          className="geobot__btn geobot__btn--warn"
-          onClick={() => setPendingQuotaAction("export")}
-          disabled={actionBusy !== null || !status?.ee_initialized}
-          title="⚠ Atención: exporta el mapa completo de 30 m en Google Earth Engine y consume cuota EECU del grupo"
-        >
-          {actionBusy === "export" ? "Exportando..." : "⚠ Exportar Asset 30 m (GEE)"}
-        </button>
+                <div className="gb-seg">
+                  <button
+                    type="button"
+                    className={`gb-seg__btn ${downloadTab === "vector" ? "gb-seg__btn--active" : ""}`}
+                    onClick={() => setDownloadTab("vector")}
+                  >
+                    Vectorial (SHP / GPKG)
+                  </button>
+                  <button
+                    type="button"
+                    className={`gb-seg__btn ${downloadTab === "raster" ? "gb-seg__btn--active" : ""}`}
+                    onClick={() => setDownloadTab("raster")}
+                  >
+                    Raster GEE (GeoTIFF)
+                  </button>
+                </div>
+
+                {downloadTab === "vector" ? (
+                  <>
+                    <div className="gb-dl-field">
+                      <label htmlFor="dl-vec-select">Capa vectorial oficial</label>
+                      <select
+                        id="dl-vec-select"
+                        className="gb-select"
+                        value={dlVectorLayer}
+                        onChange={(e) => setDlVectorLayer(e.target.value as VectorLayerKey)}
+                      >
+                        {VECTOR_DOWNLOAD_OPTIONS.map((opt) => (
+                          <option key={opt.key} value={opt.key}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="gb-dl-actions">
+                      <a
+                        className="gb-dl-link"
+                        href={getVectorDownloadUrl(dlVectorLayer, "gpkg")}
+                        download
+                      >
+                        GeoPackage (.gpkg)
+                      </a>
+                      <a
+                        className="gb-dl-link"
+                        href={getVectorDownloadUrl(dlVectorLayer, "shp")}
+                        download
+                      >
+                        Shapefile (.zip)
+                      </a>
+                      <a
+                        className="gb-dl-link"
+                        href={getVectorDownloadUrl(dlVectorLayer, "geojson")}
+                        download
+                      >
+                        GeoJSON
+                      </a>
+                    </div>
+
+                    <div className="gb-dl-note">
+                      <strong>{selectedVectorMeta.label}:</strong> {selectedVectorMeta.desc} Exportada con sistema de
+                      coordenadas proyectado <strong>WGS 84 / UTM Zona 18S (EPSG:32718)</strong> lista para QGIS y
+                      ArcGIS Pro.
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="gb-dl-field">
+                      <label htmlFor="dl-ras-select">Capa raster de GEE (18 disponibles)</label>
+                      <select
+                        id="dl-ras-select"
+                        className="gb-select"
+                        value={dlRasterLayer}
+                        onChange={(e) => {
+                          setDlRasterLayer(e.target.value as GeeLayerKey);
+                          setDlRasterResult(null);
+                          setDlRasterError(null);
+                        }}
+                      >
+                        {GEE_LAYER_GROUPS.map((grp) => (
+                          <optgroup key={grp.label} label={grp.label}>
+                            {grp.items.map((it) => (
+                              <option key={it.key} value={it.key}>
+                                {it.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="gb-dl-field">
+                      <label htmlFor="dl-ras-scale">Resolución de exportación GeoTIFF</label>
+                      <select
+                        id="dl-ras-scale"
+                        className="gb-select"
+                        value={dlRasterScale}
+                        onChange={(e) => setDlRasterScale(Number(e.target.value))}
+                      >
+                        <option value={100}>100 m · Departamental Áncash (Recomendado)</option>
+                        <option value={150}>150 m · Más ligero (~6 MB)</option>
+                        <option value={250}>250 m · Descarga rápida (~2 MB)</option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="gb-btn gb-btn--solid"
+                      onClick={handleRasterDownload}
+                      disabled={dlRasterBusy || !status?.ee_initialized}
+                    >
+                      {dlRasterBusy ? "Generando GeoTIFF en GEE..." : "⬇ Generar y descargar GeoTIFF (.tif)"}
+                    </button>
+
+                    {dlRasterError && (
+                      <div className="gb-dl-note" style={{ borderColor: "var(--ember)", color: "var(--ember)" }}>
+                        {dlRasterError}
+                      </div>
+                    )}
+
+                    {dlRasterResult && (
+                      <div className="gb-dl-note" style={{ borderColor: "var(--term)" }}>
+                        Enlace listo ({dlRasterResult.scale_m} m · EPSG:32718):{" "}
+                        <a
+                          href={dlRasterResult.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: "var(--acid)", fontWeight: 700 }}
+                        >
+                          Descargar {dlRasterResult.filename}
+                        </a>
+                      </div>
+                    )}
+
+                    <div className="gb-dl-note">
+                      Se exporta directamente desde el Asset de Google Earth Engine en{" "}
+                      <strong>GeoTIFF (.tif) proyectado a EPSG:32718</strong> (recortado a Áncash).
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Botón de ayuda rápida (?) */}
+          <button
+            type="button"
+            className="gb-btn gb-btn--icon"
+            onClick={() => setShowHelpModal(true)}
+            title="Guía rápida de uso"
+            aria-label="Guía rápida de uso"
+          >
+            ?
+          </button>
+
+          {/* Menú de administración GEE (⚙) */}
+          <div className="gb-dropdown-wrap">
+            <button
+              type="button"
+              className="gb-btn gb-btn--icon"
+              onClick={() => {
+                setGearMenuOpen((o) => !o);
+                setDownloadMenuOpen(false);
+              }}
+              title="Acciones de Google Earth Engine"
+              aria-label="Acciones de Google Earth Engine"
+              aria-expanded={gearMenuOpen}
+            >
+              ⚙
+            </button>
+
+            {gearMenuOpen && (
+              <div className="gb-popover gb-popover--compact" role="menu">
+                <div className="gb-popover__head">
+                  <span className="gb-popover__title">Control Google Earth Engine</span>
+                </div>
+                <div className="gb-gear-list">
+                  <div style={{ fontSize: 10.5, color: "var(--fg-dim)", marginBottom: 4 }}>
+                    Proyecto Cloud: <strong style={{ color: "var(--fg)" }}>{status?.project_id || "geobot-ancash-2026"}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="gb-btn gb-btn--primary"
+                    onClick={() => {
+                      setGearMenuOpen(false);
+                      loadLayerTiles(geeLayer, true);
+                    }}
+                    disabled={tilesLoading || !status?.ee_initialized}
+                  >
+                    {tilesLoading ? "Actualizando capa..." : "↻ Refrescar mapa GEE"}
+                  </button>
+                  <button
+                    type="button"
+                    className="gb-btn gb-btn--warn"
+                    onClick={() => {
+                      setGearMenuOpen(false);
+                      setPendingQuotaAction("sync");
+                    }}
+                    disabled={actionBusy !== null || !status?.ee_initialized}
+                  >
+                    {actionBusy === "sync" ? "Sincronizando..." : "⚠ Re-sincronizar caché (GEE)"}
+                  </button>
+                  <button
+                    type="button"
+                    className="gb-btn gb-btn--warn"
+                    onClick={() => {
+                      setGearMenuOpen(false);
+                      setPendingQuotaAction("export");
+                    }}
+                    disabled={actionBusy !== null || !status?.ee_initialized}
+                  >
+                    {actionBusy === "export" ? "Exportando..." : "⚠ Exportar Asset 30 m (GEE)"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ==================== 4 TARJETAS KPI SUPERIORES ==================== */}
+      <section className="gb-kpis" aria-label="Resumen del modelo">
+        <div className="gb-kpi-card">
+          <span className="gb-kpi-card__val">{metrics?.dataset.oefa_botaderos ?? 170}</span>
+          <span className="gb-kpi-card__lbl">Botaderos OEFA</span>
+        </div>
+        <div className="gb-kpi-card">
+          <span className="gb-kpi-card__val">{metrics?.model_config.n_variables ?? 17}</span>
+          <span className="gb-kpi-card__lbl">Variables</span>
+        </div>
+        <div className="gb-kpi-card">
+          <span className="gb-kpi-card__val gb-kpi-card__val--acid">
+            {metrics?.model_config.number_of_trees ?? 100}
+          </span>
+          <span className="gb-kpi-card__lbl">Árboles RF</span>
+        </div>
+        <div className="gb-kpi-card">
+          <span className="gb-kpi-card__val">{metrics?.model_config.scale_m ?? 30} m</span>
+          <span className="gb-kpi-card__lbl">Resolución</span>
+        </div>
       </section>
 
+      {/* ==================== ÁREA PRINCIPAL ==================== */}
+      <main className="gb-body">
+        {actionMessage && (
+          <div className="gb-alert-strip">
+            <span>{actionMessage}</span>
+            <button type="button" className="gb-btn" onClick={() => setActionMessage(null)}>
+              Cerrar
+            </button>
+          </div>
+        )}
+        {tilesError && (
+          <div className="gb-alert-strip gb-alert-strip--err">
+            <span>{tilesError}</span>
+            <button type="button" className="gb-btn" onClick={() => setTilesError(null)}>
+              Cerrar
+            </button>
+          </div>
+        )}
+
+        {/* ---------- VISTA 1: EXPLORACIÓN (3 COLUMNAS — SIEMPRE MONTADA PARA CONSERVAR EL MAPA) ---------- */}
+        <section className={`gb-explore ${activeNav !== "exploracion" ? "gb-explore--hidden" : ""}`}>
+          {/* COLUMNA IZQUIERDA: Acordeones de exploración */}
+          <aside className="gb-rail" aria-label="Controles de exploración">
+            <div className="gb-rail__head">Exploración</div>
+
+            {/* 1. Provincias */}
+            <div className={`gb-acc ${openAcc === "provincias" ? "gb-acc--open" : ""}`}>
+              <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("provincias")}>
+                <span className="gb-acc__left">
+                  <span className="gb-acc__icon">◎</span>
+                  <span>Provincias</span>
+                </span>
+                <span className="gb-acc__chev">▾</span>
+              </button>
+              {openAcc === "provincias" && (
+                <div className="gb-acc__body">
+                  <select
+                    aria-label="Seleccionar provincia de Áncash"
+                    className="gb-select"
+                    value={selectedProvince}
+                    onChange={(e) => handleEvaluateProvince(e.target.value)}
+                  >
+                    <option value="Todo Áncash">Todo Áncash (20 prov.)</option>
+                    {(status?.provinces || []).map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                  <div style={{ fontSize: 10, color: "var(--fg-dim)" }}>
+                    Al elegir una provincia se ajusta el encuadre y se calcula su perfil promedio en GEE.
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 2. Capas temáticas (18 capas GEE) */}
+            <div className={`gb-acc ${openAcc === "capas" ? "gb-acc--open" : ""}`}>
+              <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("capas")}>
+                <span className="gb-acc__left">
+                  <span className="gb-acc__icon">▤</span>
+                  <span>Capas temáticas</span>
+                </span>
+                <span className="gb-acc__chev">▾</span>
+              </button>
+              {openAcc === "capas" && (
+                <div className="gb-acc__body">
+                  <select
+                    aria-label="Seleccionar capa temática de GEE"
+                    className="gb-select"
+                    value={geeLayer}
+                    onChange={(e) => setGeeLayer(e.target.value as GeeLayerKey)}
+                  >
+                    {GEE_LAYER_GROUPS.map((grp) => (
+                      <optgroup key={grp.label} label={grp.label}>
+                        {grp.items.map((it) => (
+                          <option key={it.key} value={it.key}>
+                            {it.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <div className="gb-range-row">
+                    <span>Opacidad</span>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1}
+                      step={0.05}
+                      value={opacity}
+                      onChange={(e) => setOpacity(Number(e.target.value))}
+                    />
+                    <span>{Math.round(opacity * 100)}%</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 3. Mapa base */}
+            <div className={`gb-acc ${openAcc === "basemap" ? "gb-acc--open" : ""}`}>
+              <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("basemap")}>
+                <span className="gb-acc__left">
+                  <span className="gb-acc__icon">◫</span>
+                  <span>Mapa base</span>
+                </span>
+                <span className="gb-acc__chev">▾</span>
+              </button>
+              {openAcc === "basemap" && (
+                <div className="gb-acc__body">
+                  <select
+                    aria-label="Seleccionar mapa base"
+                    className="gb-select"
+                    value={basemap}
+                    onChange={(e) => setBasemap(e.target.value as BasemapId)}
+                  >
+                    {Object.entries(BASEMAPS).map(([id, b]) => (
+                      <option key={id} value={id}>
+                        {b.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {/* 4. Malla espacial */}
+            <div className={`gb-acc ${openAcc === "malla" ? "gb-acc--open" : ""}`}>
+              <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("malla")}>
+                <span className="gb-acc__left">
+                  <span className="gb-acc__icon">▦</span>
+                  <span>Malla espacial</span>
+                </span>
+                <span className="gb-acc__chev">▾</span>
+              </button>
+              {openAcc === "malla" && (
+                <div className="gb-acc__body">
+                  <label className="gb-check">
+                    <input type="checkbox" checked={showBlocks} onChange={(e) => setShowBlocks(e.target.checked)} />
+                    <span>Malla 25 km (98 bloques)</span>
+                  </label>
+                  <label className="gb-check">
+                    <input type="checkbox" checked={showSamples} onChange={(e) => setShowSamples(e.target.checked)} />
+                    <span>Muestras Train / Test (340)</span>
+                  </label>
+                  <label className="gb-check">
+                    <input type="checkbox" checked={showOefaAll} onChange={(e) => setShowOefaAll(e.target.checked)} />
+                    <span>Solo OEFA (170)</span>
+                  </label>
+                  <label className="gb-check">
+                    <input
+                      type="checkbox"
+                      checked={showProvinces}
+                      onChange={(e) => setShowProvinces(e.target.checked)}
+                    />
+                    <span>Límites provinciales (20)</span>
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {/* 5. Coordenadas y casos de contraste */}
+            <div className={`gb-acc ${openAcc === "coordenadas" ? "gb-acc--open" : ""}`}>
+              <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("coordenadas")}>
+                <span className="gb-acc__left">
+                  <span className="gb-acc__icon">⌖</span>
+                  <span>Coordenadas</span>
+                </span>
+                <span className="gb-acc__chev">▾</span>
+              </button>
+              {openAcc === "coordenadas" && (
+                <div className="gb-acc__body">
+                  <div className="gb-coord-grid">
+                    <input
+                      type="number"
+                      step="0.0001"
+                      className="gb-input"
+                      value={manualLat}
+                      onChange={(e) => setManualLat(e.target.value)}
+                      placeholder="Lat (-9.46)"
+                      aria-label="Latitud"
+                    />
+                    <input
+                      type="number"
+                      step="0.0001"
+                      className="gb-input"
+                      value={manualLon}
+                      onChange={(e) => setManualLon(e.target.value)}
+                      placeholder="Lon (-77.54)"
+                      aria-label="Longitud"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="gb-btn gb-btn--primary"
+                    onClick={() => {
+                      const la = Number(manualLat);
+                      const lo = Number(manualLon);
+                      if (Number.isFinite(la) && Number.isFinite(lo)) {
+                        mapRef.current?.setView([la, lo], 14);
+                        handleEvaluatePoint(la, lo);
+                      }
+                    }}
+                  >
+                    Evaluar coordenada
+                  </button>
+
+                  <div style={{ fontSize: 10, color: "var(--fg-dim)", marginTop: 4 }}>
+                    Casos de contraste en vivo (GEE):
+                  </div>
+                  <div className="gb-case-mini-list">
+                    {contrastCases.map((c) => (
+                      <button
+                        key={c.name}
+                        type="button"
+                        className="gb-case-mini"
+                        onClick={() => {
+                          mapRef.current?.setView([c.lat, c.lon], 15);
+                          handleEvaluatePoint(c.lat, c.lon, c.name);
+                        }}
+                      >
+                        <span>{c.name}</span>
+                        <span className="gb-case-mini__meta">
+                          {c.susceptibility_pct !== undefined
+                            ? `${c.susceptibility_pct}% · ${c.level}`
+                            : "Evaluar en vivo →"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 6. Filtros rápidos de visualización */}
+            <div className={`gb-acc ${openAcc === "filtros" ? "gb-acc--open" : ""}`}>
+              <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("filtros")}>
+                <span className="gb-acc__left">
+                  <span className="gb-acc__icon">⧩</span>
+                  <span>Filtros</span>
+                </span>
+                <span className="gb-acc__chev">▾</span>
+              </button>
+              {openAcc === "filtros" && (
+                <div className="gb-acc__body">
+                  <button type="button" className="gb-btn" onClick={() => applyFilterPreset("riesgo")}>
+                    Mapa de riesgo + 170 OEFA
+                  </button>
+                  <button type="button" className="gb-btn" onClick={() => applyFilterPreset("validacion")}>
+                    Validación (Malla 25 km + Train/Test)
+                  </button>
+                  <button type="button" className="gb-btn" onClick={() => applyFilterPreset("satelite")}>
+                    Vista satelital limpia
+                  </button>
+                </div>
+              )}
+            </div>
+          </aside>
+
+          {/* COLUMNA CENTRAL: Mapa Leaflet limpio */}
+          <div className="gb-map-frame">
+            <div ref={mapDivRef} className="gb-map" />
+
+            {tilesLoading && <div className="gb-map-badge">Cargando mosaico GEE…</div>}
+
+            <div className="gb-legend">
+              {geeLayer === "uso_suelo" ? (
+                <>
+                  <strong className="gb-legend__title">Uso de suelo (Dynamic World 2025)</strong>
+                  <div className="gb-legend__dots" style={{ marginTop: 0, paddingTop: 0, borderTop: "none" }}>
+                    {[
+                      ["#419bdf", "0 Agua"],
+                      ["#397d49", "1 Árboles"],
+                      ["#88b053", "2 Pasto"],
+                      ["#7a87c6", "3 Veg. inund."],
+                      ["#e49635", "4 Cultivos"],
+                      ["#dfc35a", "5 Matorral"],
+                      ["#c4281b", "6 Urbano"],
+                      ["#a59b8f", "7 Suelo desn."],
+                      ["#b39fe1", "8 Nieve/Hielo"],
+                    ].map(([col, lbl]) => (
+                      <span key={lbl} className="gb-legend__item">
+                        <i className="gb-swatch" style={{ background: col }} />
+                        {lbl}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              ) : activeTileLayer ? (
+                <>
+                  <strong className="gb-legend__title">{activeTileLayer.name}</strong>
+                  <div
+                    className="gb-legend__bar"
+                    style={{ background: `linear-gradient(90deg, ${activeTileLayer.palette.join(", ")})` }}
+                  />
+                  <div className="gb-legend__labels">
+                    <span>{activeTileLayer.min_label}</span>
+                    <span>{activeTileLayer.mid_label}</span>
+                    <span>{activeTileLayer.max_label}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <strong className="gb-legend__title">Susceptibilidad</strong>
+                  <div
+                    className="gb-legend__bar"
+                    style={{
+                      background: "linear-gradient(90deg, #1a9850, #91cf60, #d9ef8b, #fee08b, #fc8d59, #d73027)",
+                    }}
+                  />
+                  <div className="gb-legend__labels">
+                    <span>Baja</span>
+                    <span>Umbral 50%</span>
+                    <span>Alta</span>
+                  </div>
+                </>
+              )}
+
+              {(showSamples || showBlocks || showOefaAll) && (
+                <div className="gb-legend__dots">
+                  {showSamples && (
+                    <>
+                      <span className="gb-legend__item">
+                        <i className="gb-dot" style={{ background: "#ff00cc", border: "1.5px solid #39e08a" }} />
+                        OEFA Train
+                      </span>
+                      <span className="gb-legend__item">
+                        <i className="gb-dot" style={{ background: "#ff1e56", border: "1.5px solid #ffb224" }} />
+                        OEFA Test
+                      </span>
+                    </>
+                  )}
+                  {showOefaAll && !showSamples && (
+                    <span className="gb-legend__item">
+                      <i className="gb-dot" style={{ background: "#ff00cc", border: "1.5px solid #000" }} />
+                      Botaderos OEFA (170)
+                    </span>
+                  )}
+                  {showBlocks && (
+                    <>
+                      <span className="gb-legend__item">
+                        <i className="gb-swatch" style={{ border: "1px dashed #39e08a", background: "rgba(57,224,138,0.12)" }} />
+                        Bloque Train
+                      </span>
+                      <span className="gb-legend__item">
+                        <i className="gb-swatch" style={{ border: "1px dashed #ff9f1c", background: "rgba(255,159,28,0.22)" }} />
+                        Bloque Test
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* COLUMNA DERECHA: RESULTADO (Gauge + Perfil ambiental + Botón 17 variables) */}
+          <aside className="gb-result-col" aria-label="Resultado de evaluación">
+            <div className="gb-rail__head">Resultado</div>
+
+            <div className="gb-card">
+              <div className="gb-card__title">
+                <span>Susceptibilidad estimada</span>
+                {evalResult?.category_code && (
+                  <span className="gb-crs-badge">{evalResult.category_code}</span>
+                )}
+              </div>
+
+              <SusceptibilityGauge
+                pct={evalResult?.has_data ? (evalResult.susceptibility_pct ?? null) : null}
+                level={evalResult?.has_data ? (evalResult.risk_level ?? "") : evalError ? "Error GEE" : "Sin datos"}
+                loading={evalLoading}
+              />
+
+              <div className="gb-gauge-meta">
+                {evalError ? (
+                  <span className="gb-gauge-sub" style={{ color: "var(--ember)" }}>
+                    {evalError}
+                  </span>
+                ) : evalResult?.has_data ? (
+                  <>
+                    <span className="gb-gauge-loc">
+                      {selectedLabel ||
+                        (evalResult.query_type === "province"
+                          ? `Provincia de ${evalResult.province}`
+                          : evalResult.province)}
+                    </span>
+                    <span className="gb-gauge-sub">
+                      {evalResult.query_type === "point"
+                        ? `${evalResult.prediction_label} · ${evalResult.oefa_status}`
+                        : `Máx. provincial: ${evalResult.susceptibility_max_pct}% · Riesgo alto: ${evalResult.high_risk_area_pct}% · OEFA: ${evalResult.oefa_botaderos_count}`}
+                    </span>
+                    {evalResult.query_type === "point" && evalResult.utm_18s && (
+                      <span className="gb-gauge-sub">
+                        UTM 18S: E {evalResult.utm_18s.east_m} m · N {evalResult.utm_18s.north_m} m
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="gb-gauge-sub">
+                    {evalResult?.message ||
+                      "Haz clic en cualquier punto de Áncash en el mapa para evaluar sus 17 variables en tiempo real."}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="gb-card">
+              <div className="gb-card__title">
+                <span>Perfil ambiental</span>
+                <span style={{ fontSize: 10, color: "var(--fg-dim)", fontWeight: 400 }}>4 ejes clave</span>
+              </div>
+
+              <div className="gb-profile-list">
+                {envProfile.map((item) => (
+                  <div key={item.name} className="gb-profile-row">
+                    <div className="gb-profile-row__top">
+                      <span className="gb-profile-row__name">{item.name}</span>
+                      <span className="gb-profile-row__val">{item.detail}</span>
+                    </div>
+                    <div className="gb-bar-track">
+                      <div
+                        className={`gb-bar-fill ${
+                          item.tone === "high"
+                            ? "gb-bar-fill--high"
+                            : item.tone === "warn"
+                              ? "gb-bar-fill--warn"
+                              : ""
+                        }`}
+                        style={{ width: `${item.pct}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="gb-btn gb-btn--solid"
+              onClick={() => setShowVarsModal(true)}
+              disabled={!evalResult?.has_data || !evalResult.variables}
+            >
+              Ver las 17 variables
+            </button>
+          </aside>
+        </section>
+
+        {/* ---------- VISTA 2: VALIDACIÓN (Métricas, Matriz de Confusión, Curva ROC, Auditoría) ---------- */}
+        {activeNav === "validacion" && metrics && (
+          <section className="gb-page">
+            <div className="gb-grid-2">
+              <div className="gb-card">
+                <div className="gb-card__kicker">
+                  Validación espacial independiente · Bloques 25 × 25 km (Test n = {metrics.dataset.test_samples})
+                </div>
+                <p style={{ fontSize: 11, color: "var(--fg-dim)", marginTop: 0, lineHeight: 1.5 }}>
+                  Partición balanceada 1:1 sobre <strong>{metrics.dataset.train_samples + metrics.dataset.test_samples}</strong>{" "}
+                  muestras: Entrenamiento <strong>{metrics.dataset.train_samples}</strong> ({metrics.dataset.train_class_1}{" "}
+                  OEFA + {metrics.dataset.train_class_0} No-Botadero) y Validación{" "}
+                  <strong>{metrics.dataset.test_samples}</strong> ({metrics.dataset.test_class_1} OEFA +{" "}
+                  {metrics.dataset.test_class_0} No-Botadero).
+                </p>
+
+                <div className="gb-metric-strip">
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">ROC-AUC</span>
+                    <span className="gb-mini-kpi__val">{metrics.metrics.roc_auc.toFixed(4)}</span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Accuracy</span>
+                    <span className="gb-mini-kpi__val">{metrics.metrics.accuracy_pct}%</span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Kappa</span>
+                    <span className="gb-mini-kpi__val">{metrics.metrics.kappa.toFixed(4)}</span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Recall</span>
+                    <span className="gb-mini-kpi__val">{metrics.metrics.recall_pct}%</span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Precision</span>
+                    <span className="gb-mini-kpi__val">{metrics.metrics.precision_pct}%</span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">F1-Score</span>
+                    <span className="gb-mini-kpi__val">{metrics.metrics.f1_pct}%</span>
+                  </div>
+                </div>
+
+                <table className="gb-table">
+                  <thead>
+                    <tr>
+                      <th>Real \ Predicho (Test)</th>
+                      <th style={{ textAlign: "center" }}>No Botadero (0)</th>
+                      <th style={{ textAlign: "center" }}>Botadero (1)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th>No Botadero (0)</th>
+                      <td className="gb-cm-diag">{metrics.metrics.confusion_matrix.tn} (TN)</td>
+                      <td className="gb-cm-off">{metrics.metrics.confusion_matrix.fp} (FP)</td>
+                    </tr>
+                    <tr>
+                      <th>Botadero (1)</th>
+                      <td className="gb-cm-off">{metrics.metrics.confusion_matrix.fn} (FN)</td>
+                      <td className="gb-cm-diag">{metrics.metrics.confusion_matrix.tp} (TP)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="gb-card">
+                <div className="gb-card__kicker">Curva ROC (AUC = {metrics.metrics.roc_auc.toFixed(4)})</div>
+                <div style={{ width: "100%", height: 270 }}>
+                  <ResponsiveContainer>
+                    <LineChart data={metrics.roc_curve} margin={{ top: 10, right: 18, left: -12, bottom: 10 }}>
+                      <CartesianGrid stroke="#27402e" strokeDasharray="3 3" />
+                      <XAxis dataKey="fpr" type="number" domain={[0, 1]} stroke="#a2b3a6" fontSize={10} />
+                      <YAxis dataKey="tpr" type="number" domain={[0, 1]} stroke="#a2b3a6" fontSize={10} />
+                      <Tooltip contentStyle={{ background: "#07100b", border: "1px solid #3e6249", fontSize: 11 }} />
+                      <ReferenceLine
+                        segment={[
+                          { x: 0, y: 0 },
+                          { x: 1, y: 1 },
+                        ]}
+                        stroke="#6c7d71"
+                        strokeDasharray="4 4"
+                      />
+                      <Line type="monotone" dataKey="tpr" stroke="#d8ff33" strokeWidth={2.4} dot={false} name="TPR" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <p style={{ fontSize: 10.5, color: "var(--fg-dim)", margin: "6px 0 0", lineHeight: 1.45 }}>
+                  La malla espacial de 98 bloques (25 km × 25 km en EPSG:32718; 65 bloques contienen muestras: 52 Train y
+                  13 Test) evita que píxeles cercanos de entrenamiento y prueba inflen artificialmente el AUC.
+                </p>
+              </div>
+            </div>
+
+            <div className="gb-grid-2">
+              <div className="gb-card">
+                <div className="gb-card__kicker">
+                  Resumen térmico e hídrico ({metrics.dataset.oefa_botaderos} botaderos OEFA)
+                </div>
+                <div className="gb-vars-grid">
+                  <div className="gb-var-item">
+                    <span className="gb-var-item__k">Mediana LST Áncash</span>
+                    <span className="gb-var-item__v">{metrics.environmental_summary.lst_median_ancash_c} °C</span>
+                  </div>
+                  <div className="gb-var-item">
+                    <span className="gb-var-item__k">LST media OEFA</span>
+                    <span className="gb-var-item__v">
+                      {metrics.environmental_summary.lst_oefa_mean_c ?? "—"} °C (+
+                      {metrics.environmental_summary.lst_oefa_anomaly_c ?? "—"} °C)
+                    </span>
+                  </div>
+                  <div className="gb-var-item">
+                    <span className="gb-var-item__k">Botaderos &lt; 500 m agua</span>
+                    <span className="gb-var-item__v">
+                      {metrics.environmental_summary.oefa_lt_500m_water} (
+                      {metrics.environmental_summary.oefa_lt_500m_water_pct}%)
+                    </span>
+                  </div>
+                  <div className="gb-var-item">
+                    <span className="gb-var-item__k">Red vial OSM 2026</span>
+                    <span className="gb-var-item__v">
+                      {metrics.dataset.osm_road_segments.toLocaleString("es-PE")} tramos
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="gb-card">
+                <div className="gb-card__kicker">Auditoría del inventario oficial OEFA (170 sitios)</div>
+                <p style={{ fontSize: 11.5, color: "var(--fg-dim)", margin: 0, lineHeight: 1.55 }}>
+                  {metrics.oefa_audit_note}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ---------- VISTA 3: MODELO IA (Importancia relativa + Cómo influye en los 100 árboles + Inspector) ---------- */}
+        {activeNav === "modelo" && metrics && (
+          <section className="gb-page">
+            <div className="gb-grid-2">
+              {/* Gráfico de importancia relativa (%) */}
+              <div className="gb-card">
+                <div className="gb-card__kicker">Importancia relativa (%) de las 17 variables en Random Forest</div>
+                <div style={{ width: "100%", height: 400 }}>
+                  <ResponsiveContainer>
+                    <BarChart
+                      data={metrics.feature_importance}
+                      layout="vertical"
+                      margin={{ top: 4, right: 20, left: 26, bottom: 4 }}
+                    >
+                      <CartesianGrid stroke="#27402e" strokeDasharray="3 3" />
+                      <XAxis type="number" stroke="#a2b3a6" fontSize={10} unit="%" />
+                      <YAxis dataKey="variable" type="category" stroke="#eef3ec" fontSize={10} width={118} />
+                      <Tooltip
+                        contentStyle={{ background: "#07100b", border: "1px solid #3e6249", fontSize: 11 }}
+                        formatter={(val: number) => [`${val}%`, "Peso relativo RF"]}
+                      />
+                      <Bar dataKey="weight_pct" fill="#39e08a" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* Explicación clara de cómo la importancia relativa influye en los 100 árboles */}
+              <div className="gb-card">
+                <div className="gb-card__kicker">
+                  ¿Cómo influye la importancia relativa (%) en los 100 árboles del Random Forest?
+                </div>
+                <p style={{ fontSize: 11.5, color: "var(--fg-dim)", margin: "0 0 8px", lineHeight: 1.55 }}>
+                  La importancia relativa no es un «peso fijo» escrito a mano: es el resultado directo de cuánta{" "}
+                  <strong style={{ color: "var(--fg)" }}>impureza de Gini</strong> logra eliminar cada variable al
+                  dividir las muestras en los <strong>100 árboles de decisión</strong>.
+                </p>
+
+                <div className="gb-rf-steps">
+                  <div className="gb-rf-step gb-rf-step--acid">
+                    <div className="gb-rf-step__num">1 · Cortes cerca de la raíz</div>
+                    <div className="gb-rf-step__title">Las líderes dividen primero</div>
+                    <p className="gb-rf-step__text">
+                      Variables como{" "}
+                      <strong style={{ color: "var(--acid)" }}>
+                        {top3Vars.map((v) => `${v.variable} (${v.weight_pct}%)`).join(", ")}
+                      </strong>{" "}
+                      separan mejor botaderos de no-botaderos; por eso aparecen en los primeros nodos (profundidad 0–2)
+                      de la mayoría de los árboles.
+                    </p>
+                  </div>
+
+                  <div className="gb-rf-step">
+                    <div className="gb-rf-step__num">2 · Reducción acumulada de Gini</div>
+                    <div className="gb-rf-step__title">Cada corte suma peso</div>
+                    <p className="gb-rf-step__text">
+                      Cuando un nodo divide muchas muestras con alta ganancia de pureza, esa variable acumula más puntos
+                      de importancia. Al normalizar la suma de los 100 árboles al 100%, se obtiene el gráfico de la
+                      izquierda.
+                    </p>
+                  </div>
+
+                  <div className="gb-rf-step">
+                    <div className="gb-rf-step__num">3 · Diversidad (variablesPerSplit = 4)</div>
+                    <div className="gb-rf-step__title">Evita árboles idénticos</div>
+                    <p className="gb-rf-step__text">
+                      En cada nodo, el árbol solo puede elegir entre <strong>4 variables al azar</strong> (de las 17) y
+                      entrena con un <strong>63,2%</strong> de muestras (<em>bootstrap</em>). Así las variables
+                      secundarias (térmicas, topografía, deltas) corrigen errores locales.
+                    </p>
+                  </div>
+
+                  <div className="gb-rf-step gb-rf-step--acid">
+                    <div className="gb-rf-step__num">4 · Voto colectivo (0% – 100%)</div>
+                    <div className="gb-rf-step__title">Porcentaje final en cada píxel</div>
+                    <p className="gb-rf-step__text">
+                      Al evaluar un píxel de 30 m, recorre los 100 árboles hasta llegar a una hoja (Clase 1 o Clase 0).
+                      Una susceptibilidad de <strong>89%</strong> significa que <strong>89 de los 100 árboles</strong>{" "}
+                      votaron <em>Posible botadero</em>.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Inspector interactivo de los 100 árboles conectado a la importancia global */}
+            <div className="gb-card">
+              <div className="gb-card__kicker">
+                Inspector interactivo de árboles internos (1–100) · Conexión directa con la importancia global
+              </div>
+
+              <div className="gb-tree-controls">
+                {[1, 10, 25, 50, 75, 100].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`gb-btn ${treeNum === n ? "gb-btn--active" : ""}`}
+                    onClick={() => setTreeNum(n)}
+                  >
+                    Árbol #{n}
+                  </button>
+                ))}
+                <label style={{ fontSize: 11, color: "var(--fg-dim)", marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
+                  <span>Ir al árbol:</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={treeNum}
+                    onChange={(e) => setTreeNum(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
+                    className="gb-input"
+                    style={{ width: 66 }}
+                  />
+                </label>
+                <button type="button" className="gb-btn" onClick={() => setShowRawTree((s) => !s)}>
+                  {showRawTree ? "Ver nodos estructurados" : "Ver texto crudo GEE"}
+                </button>
+              </div>
+
+              {treeLoading && <p style={{ color: "var(--acid)", fontSize: 11.5 }}>Cargando árbol #{treeNum}…</p>}
+
+              {!treeLoading && treeData && treeData.trees_synced && (
+                <>
+                  <div className="gb-metric-strip">
+                    <div className="gb-mini-kpi">
+                      <span className="gb-mini-kpi__lbl">Nodos totales</span>
+                      <span className="gb-mini-kpi__val">{treeData.total_nodes ?? 0}</span>
+                    </div>
+                    <div className="gb-mini-kpi">
+                      <span className="gb-mini-kpi__lbl">Hojas de decisión</span>
+                      <span className="gb-mini-kpi__val">{treeData.leaf_nodes ?? 0}</span>
+                    </div>
+                    <div className="gb-mini-kpi">
+                      <span className="gb-mini-kpi__lbl">Profundidad máxima</span>
+                      <span className="gb-mini-kpi__val">{treeData.max_depth ?? 0}</span>
+                    </div>
+                  </div>
+
+                  {treeData.top_split_features && treeData.top_split_features.length > 0 && (
+                    <div>
+                      <div style={{ fontSize: 10.5, color: "var(--fg-dim)", marginBottom: 4 }}>
+                        Variables usadas en los cortes del <strong>Árbol #{treeNum}</strong> (con su peso global en los
+                        100 árboles):
+                      </div>
+                      <div className="gb-chip-row">
+                        {treeData.top_split_features.map((f) => {
+                          const gw = globalWeightByVar[f.feature];
+                          const isTop = gw !== undefined && gw >= 7.0;
+                          return (
+                            <span key={f.feature} className={`gb-chip ${isTop ? "gb-chip--top" : ""}`}>
+                              <strong>{f.feature}</strong>
+                              <span>· {f.splits} cortes</span>
+                              {gw !== undefined && <span style={{ opacity: 0.85 }}>({gw}% global)</span>}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {showRawTree || treeData.nodes.length === 0 ? (
+                    <pre className="gb-raw-pre">{treeData.raw_text}</pre>
+                  ) : (
+                    <div className="gb-tree-nodes">
+                      {treeData.nodes.map((nd) => (
+                        <div
+                          key={nd.node_id}
+                          className={`gb-tree-node ${nd.is_leaf ? "gb-tree-node--leaf" : ""}`}
+                          style={{ paddingLeft: 8 + nd.depth * 14 }}
+                        >
+                          <span>
+                            <strong style={{ color: "var(--fg-dim)" }}>{nd.node_id})</strong> {nd.rule}
+                            {nd.feature && globalWeightByVar[nd.feature] !== undefined && (
+                              <span style={{ color: "var(--term)", fontSize: 10, marginLeft: 6 }}>
+                                [{globalWeightByVar[nd.feature]}% peso]
+                              </span>
+                            )}
+                          </span>
+                          <span style={{ color: nd.is_leaf ? "var(--acid)" : "var(--fg-dim)", whiteSpace: "nowrap" }}>
+                            {nd.is_leaf
+                              ? `Hoja → Clase ${nd.predicted_class ?? "?"}`
+                              : nd.samples != null
+                                ? `n=${nd.samples}`
+                                : ""}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {treeData?.limitations_note && (
+                <p style={{ fontSize: 10.5, color: "var(--fg-dim)", margin: "10px 0 0", lineHeight: 1.5 }}>
+                  <strong>Nota metodológica:</strong> {treeData.limitations_note}
+                </p>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ---------- VISTA 4: METODOLOGÍA (Satélites, Deltas 2020->2025, Tabla 17 variables) ---------- */}
+        {activeNav === "metodologia" && metrics && (
+          <section className="gb-page">
+            <div className="gb-card">
+              <div className="gb-card__kicker">Ventanas satelitales y cálculo de Deltas (2020 → 2025)</div>
+              <div className="gb-metric-strip" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+                <div className="gb-mini-kpi">
+                  <span className="gb-mini-kpi__lbl">Sentinel-2 (2025)</span>
+                  <span className="gb-mini-kpi__val">{metrics.dataset.s2_2025_scenes}</span>
+                </div>
+                <div className="gb-mini-kpi">
+                  <span className="gb-mini-kpi__lbl">Sentinel-2 (2020)</span>
+                  <span className="gb-mini-kpi__val">{metrics.dataset.s2_2020_scenes ?? "—"}</span>
+                </div>
+                <div className="gb-mini-kpi">
+                  <span className="gb-mini-kpi__lbl">Landsat 8/9 (2025)</span>
+                  <span className="gb-mini-kpi__val">{metrics.dataset.landsat_2025_scenes}</span>
+                </div>
+                <div className="gb-mini-kpi">
+                  <span className="gb-mini-kpi__lbl">Landsat 8 (2020)</span>
+                  <span className="gb-mini-kpi__val">{metrics.dataset.landsat_2020_scenes ?? "—"}</span>
+                </div>
+              </div>
+              <p style={{ fontSize: 11.5, color: "var(--fg-dim)", margin: 0, lineHeight: 1.55 }}>
+                Todos los <strong>Deltas</strong> miden el cambio entre el año base{" "}
+                <strong>2020 (01-ene-2020 a 31-dic-2020)</strong> y el año objetivo{" "}
+                <strong>2025 (01-ene-2025 a 31-dic-2025)</strong> restando directamente{" "}
+                <code>Valor(2025) − Valor(2020)</code> píxel a píxel en <code>EPSG:32718</code> (resolución de 30 m).
+              </p>
+            </div>
+
+            <div className="gb-card">
+              <div className="gb-card__kicker">Trazabilidad completa de las 17 variables predictoras</div>
+              <table className="gb-table">
+                <thead>
+                  <tr>
+                    <th>Variable</th>
+                    <th>Periodo / Resolución</th>
+                    <th>Fuente oficial y Fórmula / Delta</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(metrics.variables_provenance || []).map((v) => (
+                    <tr key={v.variable}>
+                      <td>
+                        <strong style={{ color: "var(--acid)" }}>{v.variable}</strong>
+                        <div style={{ fontSize: 10, color: "var(--fg-dim)" }}>{v.grupo}</div>
+                      </td>
+                      <td>
+                        <div>{v.periodo}</div>
+                        <div style={{ fontSize: 10, color: "var(--fg-dim)" }}>Resolución: {v.resolucion}</div>
+                      </td>
+                      <td>
+                        <div>{v.fuente}</div>
+                        <div style={{ color: "var(--term)", marginTop: 2 }}>{v.formula_o_delta}</div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* ==================== BARRA DE NAVEGACIÓN INFERIOR ==================== */}
+      <nav className="gb-bottom-nav" aria-label="Secciones de GeoBot Áncash">
+        {(
+          [
+            ["exploracion", "Exploración"],
+            ["validacion", "Validación"],
+            ["modelo", "Modelo IA"],
+            ["metodologia", "Metodología"],
+          ] as [NavSection, string][]
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={`gb-nav-tab ${activeNav === id ? "gb-nav-tab--active" : ""}`}
+            onClick={() => setActiveNav(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {/* ==================== MODAL: DETALLE DE LAS 17 VARIABLES ==================== */}
+      {showVarsModal && evalResult?.has_data && evalResult.variables && (
+        <div
+          className="gb-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="vars-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowVarsModal(false);
+          }}
+        >
+          <div className="gb-modal">
+            <div className="gb-modal__head">
+              <h2 id="vars-modal-title" className="gb-modal__title">
+                Detalle de las 17 variables · {selectedLabel || evalResult.province}
+              </h2>
+              <button type="button" className="gb-btn" onClick={() => setShowVarsModal(false)}>
+                ✕ Cerrar
+              </button>
+            </div>
+
+            <div className="gb-dl-note" style={{ marginTop: 0, marginBottom: 12 }}>
+              <strong>Susceptibilidad:</strong> {evalResult.susceptibility_pct}% ({evalResult.risk_level} ·{" "}
+              {evalResult.category_code})
+              {evalResult.query_type === "point" && evalResult.utm_18s && (
+                <>
+                  <br />
+                  <strong>WGS84:</strong> {evalResult.lat}, {evalResult.lon} · <strong>UTM 18S (EPSG:32718):</strong>{" "}
+                  E {evalResult.utm_18s.east_m} m, N {evalResult.utm_18s.north_m} m
+                  <br />
+                  <strong>OEFA:</strong> {evalResult.oefa_status} · <strong>Uso de suelo 2025:</strong>{" "}
+                  {evalResult.uso_suelo_label} ({evalResult.uso_suelo_code})
+                </>
+              )}
+            </div>
+
+            <div className="gb-vars-grid">
+              {Object.entries(evalResult.variables).map(([k, v]) => (
+                <div key={k} className="gb-var-item">
+                  <span className="gb-var-item__k">{k}</span>
+                  <span className="gb-var-item__v">{v === null ? "—" : v}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL: AYUDA RÁPIDA ==================== */}
+      {showHelpModal && (
+        <div
+          className="gb-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="help-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowHelpModal(false);
+          }}
+        >
+          <div className="gb-modal">
+            <div className="gb-modal__head">
+              <h2 id="help-modal-title" className="gb-modal__title">
+                Guía rápida de GeoBot Áncash
+              </h2>
+              <button type="button" className="gb-btn" onClick={() => setShowHelpModal(false)}>
+                ✕ Cerrar
+              </button>
+            </div>
+            <div style={{ fontSize: 12, color: "var(--fg-dim)", lineHeight: 1.6, display: "flex", flexDirection: "column", gap: 8 }}>
+              <p style={{ margin: 0 }}>
+                <strong style={{ color: "var(--fg)" }}>1. Exploración interactiva:</strong> haz clic en cualquier punto
+                de Áncash o elige una provincia o caso de contraste en el menú izquierdo. El medidor derecho muestra en
+                vivo la probabilidad del Random Forest (100 árboles) y su perfil ambiental.
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong style={{ color: "var(--fg)" }}>2. 18 capas GEE:</strong> desde <em>Capas temáticas</em> puedes
+                visualizar la susceptibilidad y las 17 variables predictoras directamente desde Google Earth Engine.
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong style={{ color: "var(--fg)" }}>3. Descargas SIG en EPSG:32718:</strong> usa el botón superior
+                derecho <strong>⬇ Descargar capas SIG</strong> para exportar capas vectoriales en{" "}
+                <strong>GeoPackage (.gpkg)</strong>, <strong>Shapefile (.zip)</strong> o <strong>GeoJSON</strong>, o
+                cualquier capa raster en <strong>GeoTIFF (.tif)</strong> proyectada en UTM Zona 18S.
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong style={{ color: "var(--fg)" }}>4. Validación y Modelo IA:</strong> navega en la barra inferior
+                para revisar la curva ROC (0,9959), la matriz de confusión, cómo influye la importancia relativa en los
+                100 árboles y la trazabilidad de fechas/deltas (2020 → 2025).
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL: AVISO CUOTA EECU DEL GRUPO ==================== */}
       {pendingQuotaAction && (
-        <div className="geobot__modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quota-warn-title">
-          <div className="geobot__modal">
-            <h2 id="quota-warn-title" className="geobot__modal-title">
-              ⚠ Aviso: esta acción consumirá cuota EECU del grupo
-            </h2>
-            <p className="geobot__modal-text">
+        <div className="gb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quota-warn-title">
+          <div className="gb-modal gb-modal--warn">
+            <div className="gb-modal__head">
+              <h2 id="quota-warn-title" className="gb-modal__title">
+                ⚠ Aviso: esta acción consumirá cuota EECU del grupo
+              </h2>
+            </div>
+            <p style={{ margin: "0 0 10px", fontSize: 12, lineHeight: 1.55 }}>
               {pendingQuotaAction === "sync"
-                ? "Vas a ejecutar «Re-sincronizar caché» directamente en Google Earth Engine (proyecto geobot-ancash-2026), lo cual re-entrena los 100 árboles del Random Forest y consume cuota EECU de la cuenta compartida del grupo."
-                : "Vas a ejecutar «Exportar Asset 30 m» directamente en Google Earth Engine (proyecto geobot-ancash-2026), lo cual recalcula el mapa de 17 variables de todo Áncash y consume cuota EECU de la cuenta compartida del grupo."}
+                ? "Vas a ejecutar «Re-sincronizar caché» en Google Earth Engine (geobot-ancash-2026), lo cual re-entrena los 100 árboles del Random Forest y consume cuota EECU compartida del grupo."
+                : "Vas a ejecutar «Exportar Asset 30 m» en Google Earth Engine (geobot-ancash-2026), lo cual recalcula el mapa de 17 variables de todo Áncash y consume cuota EECU compartida del grupo."}
             </p>
-            <p className="geobot__modal-note">
-              Para explorar el mapa, cambiar provincias, evaluar puntos o ver métricas/árboles{" "}
-              <strong>NO necesitas ejecutar esto</strong> (la web ya usa el caché local y el Asset de 30 m).
-            </p>
-            <div className="geobot__modal-actions">
-              <button
-                type="button"
-                className="geobot__btn"
-                onClick={() => setPendingQuotaAction(null)}
-              >
+            <div className="gb-dl-note" style={{ marginTop: 0 }}>
+              Para explorar el mapa, cambiar capas, descargar archivos SIG, evaluar puntos o inspeccionar los árboles{" "}
+              <strong>NO necesitas ejecutar esto</strong>.
+            </div>
+            <div className="gb-modal__actions">
+              <button type="button" className="gb-btn" onClick={() => setPendingQuotaAction(null)}>
                 Cancelar
               </button>
               <button
                 type="button"
-                className="geobot__btn geobot__btn--danger"
+                className="gb-btn gb-btn--danger"
                 onClick={pendingQuotaAction === "sync" ? handleSyncCache : handleExportAsset}
               >
                 Sí, continuar y consumir cuota del grupo
@@ -701,626 +2157,6 @@ export function GeoBotAncash() {
           </div>
         </div>
       )}
-
-      <section className="geobot__workspace">
-        {/* Panel izquierdo: Mapa interactivo Leaflet (Zoom hasta 22 estilo QGIS) */}
-        <div className="geobot__map-wrap">
-          <div ref={mapDivRef} className="geobot__map" />
-
-          <div className="geobot__map-controls">
-            <div className="geobot__control-box">
-              <label htmlFor="gb-prov">Provincia:</label>
-              <select
-                id="gb-prov"
-                className="geobot__select"
-                value={selectedProvince}
-                onChange={(e) => handleEvaluateProvince(e.target.value)}
-              >
-                <option value="Todo Áncash">Todo Áncash (20 prov.)</option>
-                {(status?.provinces || []).map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="geobot__control-box">
-              <label htmlFor="gb-layer">Capa GEE (18):</label>
-              <select
-                id="gb-layer"
-                className="geobot__select"
-                value={geeLayer}
-                onChange={(e) => setGeeLayer(e.target.value as GeeLayerKey)}
-              >
-                {GEE_LAYER_GROUPS.map((grp) => (
-                  <optgroup key={grp.label} label={grp.label}>
-                    {grp.items.map((it) => (
-                      <option key={it.key} value={it.key}>
-                        {it.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              <input
-                type="range"
-                min={0.1}
-                max={1}
-                step={0.05}
-                value={opacity}
-                onChange={(e) => setOpacity(Number(e.target.value))}
-                title={`Opacidad: ${Math.round(opacity * 100)}%`}
-                style={{ width: 58 }}
-              />
-            </div>
-
-            <div className="geobot__control-box">
-              <select
-                className="geobot__select"
-                value={basemap}
-                onChange={(e) => setBasemap(e.target.value as BasemapId)}
-                aria-label="Mapa base estilo QGIS"
-              >
-                {Object.entries(BASEMAPS).map(([id, b]) => (
-                  <option key={id} value={id}>
-                    {b.label}
-                  </option>
-                ))}
-              </select>
-              <label style={{ display: "inline-flex", gap: 4, alignItems: "center", cursor: "pointer" }}>
-                <input type="checkbox" checked={showBlocks} onChange={(e) => setShowBlocks(e.target.checked)} />
-                Malla 25 km
-              </label>
-              <label style={{ display: "inline-flex", gap: 4, alignItems: "center", cursor: "pointer" }}>
-                <input type="checkbox" checked={showSamples} onChange={(e) => setShowSamples(e.target.checked)} />
-                Train / Test
-              </label>
-              <label style={{ display: "inline-flex", gap: 4, alignItems: "center", cursor: "pointer" }}>
-                <input type="checkbox" checked={showOefaAll} onChange={(e) => setShowOefaAll(e.target.checked)} />
-                Solo OEFA (170)
-              </label>
-              <label style={{ display: "inline-flex", gap: 4, alignItems: "center", cursor: "pointer" }}>
-                <input
-                  type="checkbox"
-                  checked={showProvinces}
-                  onChange={(e) => setShowProvinces(e.target.checked)}
-                />
-                Provincias
-              </label>
-            </div>
-          </div>
-
-          <div className="geobot__legend">
-            {geeLayer === "uso_suelo" ? (
-              <>
-                <strong>13 · Uso de suelo (Dynamic World 2025)</strong>
-                <div className="geobot__legend-grid" style={{ marginTop: 5, paddingTop: 4, borderTop: "none" }}>
-                  {[
-                    ["#419bdf", "0 Agua"],
-                    ["#397d49", "1 Árboles"],
-                    ["#88b053", "2 Pasto"],
-                    ["#7a87c6", "3 Veg. inund."],
-                    ["#e49635", "4 Cultivos"],
-                    ["#dfc35a", "5 Matorral"],
-                    ["#c4281b", "6 Urbano"],
-                    ["#a59b8f", "7 Suelo desn."],
-                    ["#b39fe1", "8 Nieve/Hielo"],
-                  ].map(([col, lbl]) => (
-                    <span key={lbl} className="geobot__legend-item">
-                      <i className="geobot__swatch" style={{ background: col }} />
-                      {lbl}
-                    </span>
-                  ))}
-                </div>
-              </>
-            ) : activeTileLayer ? (
-              <>
-                <strong>{activeTileLayer.name}</strong>
-                <div
-                  className="geobot__legend-bar"
-                  style={{ background: `linear-gradient(90deg, ${activeTileLayer.palette.join(", ")})` }}
-                />
-                <div className="geobot__legend-labels">
-                  <span>{activeTileLayer.min_label}</span>
-                  <span>{activeTileLayer.mid_label}</span>
-                  <span>{activeTileLayer.max_label}</span>
-                </div>
-              </>
-            ) : (
-              <>
-                <strong>Susceptibilidad a botaderos (RF 100 árboles)</strong>
-                <div className="geobot__legend-bar" />
-                <div className="geobot__legend-labels">
-                  <span>0% Muy baja</span>
-                  <span>50% Umbral</span>
-                  <span>100% Muy alta</span>
-                </div>
-              </>
-            )}
-
-            <div className="geobot__legend-grid">
-              <span className="geobot__legend-item">
-                <i className="geobot__dot" style={{ background: "#ff00cc", border: "2px solid #39e08a" }} />
-                OEFA · Train (C1)
-              </span>
-              <span className="geobot__legend-item">
-                <i className="geobot__dot" style={{ background: "#ff1e56", border: "2px solid #ffb224" }} />
-                OEFA · Test (C1)
-              </span>
-              <span className="geobot__legend-item">
-                <i className="geobot__dot" style={{ background: "#00b4d8", border: "2px solid #39e08a" }} />
-                No-Botadero · Train (C0)
-              </span>
-              <span className="geobot__legend-item">
-                <i className="geobot__dot" style={{ background: "#a855f7", border: "2px solid #ffb224" }} />
-                No-Botadero · Test (C0)
-              </span>
-              <span className="geobot__legend-item">
-                <i className="geobot__swatch" style={{ border: "1.5px dashed #39e08a", background: "rgba(57,224,138,0.12)" }} />
-                Bloque 25 km Train
-              </span>
-              <span className="geobot__legend-item">
-                <i className="geobot__swatch" style={{ border: "1.5px dashed #ff9f1c", background: "rgba(255,159,28,0.22)" }} />
-                Bloque 25 km Test
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Panel derecho: 4 pestañas */}
-        <aside className="geobot__panel">
-          <div className="geobot__tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              className={`geobot__tab ${activeTab === "evaluacion" ? "geobot__tab--active" : ""}`}
-              onClick={() => setActiveTab("evaluacion")}
-            >
-              Evaluación
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className={`geobot__tab ${activeTab === "metricas" ? "geobot__tab--active" : ""}`}
-              onClick={() => setActiveTab("metricas")}
-            >
-              Métricas/ROC
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className={`geobot__tab ${activeTab === "arboles" ? "geobot__tab--active" : ""}`}
-              onClick={() => setActiveTab("arboles")}
-            >
-              Árboles ({status?.trees_available || 0})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className={`geobot__tab ${activeTab === "fuentes" ? "geobot__tab--active" : ""}`}
-              onClick={() => setActiveTab("fuentes")}
-            >
-              Fechas/Deltas
-            </button>
-          </div>
-
-          <div className="geobot__panel-body">
-            {actionMessage && <div className="geobot__banner">{actionMessage}</div>}
-            {tilesError && <div className="geobot__banner geobot__banner--err">{tilesError}</div>}
-
-            {/* TAB 1: EVALUACIÓN ESPACIAL */}
-            {activeTab === "evaluacion" && (
-              <>
-                <div className="geobot__card">
-                  <h3>Consulta interactiva (clic en mapa o provincia)</h3>
-                  {evalLoading && <p style={{ color: "var(--acid)", margin: 0 }}>Consultando en Google Earth Engine…</p>}
-                  {evalError && <div className="geobot__banner geobot__banner--err">{evalError}</div>}
-
-                  {!evalLoading && !evalResult && !evalError && (
-                    <p style={{ color: "var(--fg-dim)", margin: 0 }}>
-                      Haz clic en cualquier punto de Áncash (puedes acercar hasta zoom 22 con Google Satellite) o elige
-                      una de las 20 provincias para ver el porcentaje, la categoría asignada y las 17 variables.
-                    </p>
-                  )}
-
-                  {!evalLoading && evalResult && (
-                    <>
-                      {evalResult.has_data ? (
-                        <>
-                          <div className="geobot__score-hero">
-                            <div>
-                              <div style={{ fontSize: 11, color: "var(--fg-dim)" }}>
-                                {evalResult.query_type === "province" ? "PROVINCIA EVALUADA" : "PUNTO EVALUADO"} ·{" "}
-                                <strong style={{ color: "var(--fg)" }}>{evalResult.province}</strong>
-                              </div>
-                              <div style={{ fontSize: 12, marginTop: 4, fontWeight: 700 }}>
-                                {evalResult.prediction_label || `Categoría media: ${evalResult.risk_level}`}
-                              </div>
-                              <div>
-                                <span className={`geobot__cat-badge geobot__cat-badge--${toneSuffix}`}>
-                                  Categoría: {evalResult.risk_level} ({evalResult.category_code || "RF"}{" "}
-                                  {evalResult.category_range ? `· ${evalResult.category_range}` : ""})
-                                </span>
-                              </div>
-                              {evalResult.query_type === "point" && evalResult.utm_18s && (
-                                <div style={{ fontSize: 10, color: "var(--fg-dim)", marginTop: 6 }}>
-                                  WGS84: {evalResult.lat}, {evalResult.lon} · UTM 18S: E {evalResult.utm_18s.east_m} m,
-                                  N {evalResult.utm_18s.north_m} m
-                                </div>
-                              )}
-                              {evalResult.query_type === "province" && (
-                                <div style={{ fontSize: 10, color: "var(--fg-dim)", marginTop: 6 }}>
-                                  Máx. provincial: {evalResult.susceptibility_max_pct}% · Área riesgo alto (&ge;60%):{" "}
-                                  {evalResult.high_risk_area_pct}% · Botaderos OEFA: {evalResult.oefa_botaderos_count}
-                                </div>
-                              )}
-                            </div>
-                            <div style={{ textAlign: "right" }}>
-                              <div className={`geobot__score-pct geobot__score-pct--${toneSuffix}`}>
-                                {evalResult.susceptibility_pct}%
-                              </div>
-                              <div style={{ fontSize: 10, color: "var(--fg-dim)", marginTop: 2 }}>Susceptibilidad</div>
-                            </div>
-                          </div>
-
-                          {evalResult.query_type === "point" && (
-                            <div style={{ fontSize: 11, color: "var(--fg-dim)", marginBottom: 10 }}>
-                              <strong>OEFA:</strong> {evalResult.oefa_status} · <strong>Uso suelo 2025:</strong>{" "}
-                              {evalResult.uso_suelo_label} ({evalResult.uso_suelo_code})
-                            </div>
-                          )}
-
-                          {evalResult.variables && (
-                            <div className="geobot__vars-grid">
-                              {Object.entries(evalResult.variables).map(([k, v]) => (
-                                <div key={k} className="geobot__var-item">
-                                  <span className="geobot__var-name">{k}</span>
-                                  <span className="geobot__var-val">{v === null ? "—" : v}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <p style={{ color: "var(--warn)", margin: 0 }}>{evalResult.message}</p>
-                      )}
-                    </>
-                  )}
-                </div>
-
-                <div className="geobot__card">
-                  <h3>Casos de contraste en Áncash (evaluación en vivo GEE)</h3>
-                  <div className="geobot__case-list">
-                    {contrastCases.map((c) => (
-                      <button
-                        key={c.name}
-                        type="button"
-                        className="geobot__case-btn"
-                        onClick={() => {
-                          mapRef.current?.setView([c.lat, c.lon], 15);
-                          handleEvaluatePoint(c.lat, c.lon);
-                        }}
-                      >
-                        <span>{c.name}</span>
-                        <strong style={{ color: "var(--acid)" }}>
-                          {c.susceptibility_pct !== undefined
-                            ? `${c.susceptibility_pct}% · ${c.level}`
-                            : "Evaluar en vivo →"}
-                        </strong>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {metrics?.oefa_audit_note && (
-                  <div className="geobot__banner geobot__banner--info">
-                    <strong>Auditoría de botaderos OEFA ({metrics.dataset.oefa_botaderos}):</strong>{" "}
-                    {metrics.oefa_audit_note}
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* TAB 2: MÉTRICAS, CURVA ROC E IMPORTANCIA */}
-            {activeTab === "metricas" && metrics && (
-              <>
-                <div className="geobot__card">
-                  <h3>
-                    Validación espacial (bloques 25×25 km · Test n = {metrics.dataset.test_samples} de{" "}
-                    {metrics.dataset.train_samples + metrics.dataset.test_samples})
-                  </h3>
-                  <div style={{ fontSize: 10.5, color: "var(--fg-dim)", marginBottom: 8 }}>
-                    Entrenamiento: <strong>{metrics.dataset.train_samples}</strong> ({metrics.dataset.train_class_1}{" "}
-                    OEFA + {metrics.dataset.train_class_0} No-Botadero) · Validación (Matriz):{" "}
-                    <strong>{metrics.dataset.test_samples}</strong> ({metrics.dataset.test_class_1} OEFA +{" "}
-                    {metrics.dataset.test_class_0} No-Botadero).
-                  </div>
-                  <div className="geobot__kpi-grid">
-                    <div className="geobot__kpi">
-                      <span className="geobot__kpi-label">ROC-AUC</span>
-                      <span className="geobot__kpi-val">{metrics.metrics.roc_auc.toFixed(4)}</span>
-                    </div>
-                    <div className="geobot__kpi">
-                      <span className="geobot__kpi-label">Accuracy</span>
-                      <span className="geobot__kpi-val">{metrics.metrics.accuracy_pct}%</span>
-                    </div>
-                    <div className="geobot__kpi">
-                      <span className="geobot__kpi-label">Kappa</span>
-                      <span className="geobot__kpi-val">{metrics.metrics.kappa.toFixed(4)}</span>
-                    </div>
-                    <div className="geobot__kpi">
-                      <span className="geobot__kpi-label">Recall</span>
-                      <span className="geobot__kpi-val">{metrics.metrics.recall_pct}%</span>
-                    </div>
-                    <div className="geobot__kpi">
-                      <span className="geobot__kpi-label">Precision</span>
-                      <span className="geobot__kpi-val">{metrics.metrics.precision_pct}%</span>
-                    </div>
-                    <div className="geobot__kpi">
-                      <span className="geobot__kpi-label">F1-Score</span>
-                      <span className="geobot__kpi-val">{metrics.metrics.f1_pct}%</span>
-                    </div>
-                  </div>
-
-                  <table className="geobot__cm-table">
-                    <thead>
-                      <tr>
-                        <th>Real \ Predicho (Test)</th>
-                        <th>No Botadero (0)</th>
-                        <th>Botadero (1)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <th>No Botadero (0)</th>
-                        <td className="geobot__cm-diag">{metrics.metrics.confusion_matrix.tn} (TN)</td>
-                        <td className="geobot__cm-off">{metrics.metrics.confusion_matrix.fp} (FP)</td>
-                      </tr>
-                      <tr>
-                        <th>Botadero (1)</th>
-                        <td className="geobot__cm-off">{metrics.metrics.confusion_matrix.fn} (FN)</td>
-                        <td className="geobot__cm-diag">{metrics.metrics.confusion_matrix.tp} (TP)</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="geobot__card">
-                  <h3>Curva ROC (AUC = {metrics.metrics.roc_auc.toFixed(4)})</h3>
-                  <div style={{ width: "100%", height: 200 }}>
-                    <ResponsiveContainer>
-                      <LineChart data={metrics.roc_curve} margin={{ top: 8, right: 16, left: -12, bottom: 8 }}>
-                        <CartesianGrid stroke="#27402e" strokeDasharray="3 3" />
-                        <XAxis dataKey="fpr" type="number" domain={[0, 1]} stroke="#a2b3a6" fontSize={10} />
-                        <YAxis dataKey="tpr" type="number" domain={[0, 1]} stroke="#a2b3a6" fontSize={10} />
-                        <Tooltip contentStyle={{ background: "#07100b", border: "1px solid #3e6249", fontSize: 11 }} />
-                        <ReferenceLine
-                          segment={[
-                            { x: 0, y: 0 },
-                            { x: 1, y: 1 },
-                          ]}
-                          stroke="#6c7d71"
-                          strokeDasharray="4 4"
-                        />
-                        <Line type="monotone" dataKey="tpr" stroke="#d8ff33" strokeWidth={2.2} dot={false} name="TPR" />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                <div className="geobot__card">
-                  <h3>Importancia relativa (%) de las 17 variables (RF)</h3>
-                  <div style={{ width: "100%", height: 390 }}>
-                    <ResponsiveContainer>
-                      <BarChart
-                        data={metrics.feature_importance}
-                        layout="vertical"
-                        margin={{ top: 4, right: 18, left: 26, bottom: 4 }}
-                      >
-                        <CartesianGrid stroke="#27402e" strokeDasharray="3 3" />
-                        <XAxis type="number" stroke="#a2b3a6" fontSize={10} unit="%" />
-                        <YAxis dataKey="variable" type="category" stroke="#eef3ec" fontSize={10} width={115} />
-                        <Tooltip
-                          contentStyle={{ background: "#07100b", border: "1px solid #3e6249", fontSize: 11 }}
-                          formatter={(val: number) => [`${val}%`, "Peso RF"]}
-                        />
-                        <Bar dataKey="weight_pct" fill="#39e08a" radius={[0, 2, 2, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                <div className="geobot__card">
-                  <h3>Resumen térmico e hídrico ({metrics.dataset.oefa_botaderos} botaderos OEFA)</h3>
-                  <div className="geobot__vars-grid">
-                    <div className="geobot__var-item">
-                      <span className="geobot__var-name">Mediana LST Áncash</span>
-                      <span className="geobot__var-val">{metrics.environmental_summary.lst_median_ancash_c} °C</span>
-                    </div>
-                    <div className="geobot__var-item">
-                      <span className="geobot__var-name">LST media OEFA</span>
-                      <span className="geobot__var-val">
-                        {metrics.environmental_summary.lst_oefa_mean_c ?? "—"} °C (+
-                        {metrics.environmental_summary.lst_oefa_anomaly_c ?? "—"} °C)
-                      </span>
-                    </div>
-                    <div className="geobot__var-item">
-                      <span className="geobot__var-name">Botaderos &lt; 500 m agua</span>
-                      <span className="geobot__var-val">
-                        {metrics.environmental_summary.oefa_lt_500m_water} (
-                        {metrics.environmental_summary.oefa_lt_500m_water_pct}%)
-                      </span>
-                    </div>
-                    <div className="geobot__var-item">
-                      <span className="geobot__var-name">Red vial OSM 2026</span>
-                      <span className="geobot__var-val">
-                        {metrics.dataset.osm_road_segments.toLocaleString("es-PE")} tramos
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* TAB 3: INSPECCIÓN DE ÁRBOLES RF (1..100) */}
-            {activeTab === "arboles" && (
-              <div className="geobot__card">
-                <h3>Inspección de árboles internos (Random Forest · 100 árboles)</h3>
-                <div className="geobot__tree-controls">
-                  {[1, 10, 50, 100].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      className={`geobot__btn ${treeNum === n ? "geobot__btn--active" : ""}`}
-                      onClick={() => setTreeNum(n)}
-                    >
-                      Árbol #{n}
-                    </button>
-                  ))}
-                  <label style={{ fontSize: 11, color: "var(--fg-dim)", marginLeft: "auto" }}>
-                    N.º (1–100):{" "}
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={treeNum}
-                      onChange={(e) => setTreeNum(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
-                      className="geobot__select"
-                      style={{ width: 64 }}
-                    />
-                  </label>
-                </div>
-
-                {treeLoading && <p style={{ color: "var(--acid)" }}>Cargando árbol #{treeNum}…</p>}
-
-                {!treeLoading && treeData && treeData.trees_synced && (
-                  <>
-                    <div className="geobot__kpi-grid" style={{ marginBottom: 10 }}>
-                      <div className="geobot__kpi">
-                        <span className="geobot__kpi-label">Nodos totales</span>
-                        <span className="geobot__kpi-val">{treeData.total_nodes ?? 0}</span>
-                      </div>
-                      <div className="geobot__kpi">
-                        <span className="geobot__kpi-label">Hojas finales</span>
-                        <span className="geobot__kpi-val">{treeData.leaf_nodes ?? 0}</span>
-                      </div>
-                      <div className="geobot__kpi">
-                        <span className="geobot__kpi-label">Profundidad máx.</span>
-                        <span className="geobot__kpi-val">{treeData.max_depth ?? 0}</span>
-                      </div>
-                    </div>
-
-                    {treeData.top_split_features && treeData.top_split_features.length > 0 && (
-                      <div style={{ fontSize: 11, color: "var(--fg-dim)", marginBottom: 8 }}>
-                        <strong>Variables más usadas en este árbol:</strong>{" "}
-                        {treeData.top_split_features.map((f) => `${f.feature} (${f.splits})`).join(" · ")}
-                      </div>
-                    )}
-
-                    <div style={{ marginBottom: 8 }}>
-                      <button type="button" className="geobot__btn" onClick={() => setShowRawTree((s) => !s)}>
-                        {showRawTree ? "Ver nodos estructurados" : "Ver texto crudo de GEE (explain())"}
-                      </button>
-                    </div>
-
-                    {showRawTree || treeData.nodes.length === 0 ? (
-                      <pre className="geobot__raw-pre">{treeData.raw_text}</pre>
-                    ) : (
-                      <div className="geobot__tree-nodes">
-                        {treeData.nodes.map((nd) => (
-                          <div
-                            key={nd.node_id}
-                            className={`geobot__tree-node ${nd.is_leaf ? "geobot__tree-node--leaf" : ""}`}
-                            style={{ paddingLeft: 8 + nd.depth * 14 }}
-                          >
-                            <span>
-                              <strong style={{ color: "var(--fg-dim)" }}>{nd.node_id})</strong> {nd.rule}
-                            </span>
-                            <span style={{ color: nd.is_leaf ? "var(--acid)" : "var(--fg-dim)", whiteSpace: "nowrap" }}>
-                              {nd.is_leaf
-                                ? `Hoja → Clase ${nd.predicted_class ?? "?"}`
-                                : nd.samples != null
-                                  ? `n=${nd.samples}`
-                                  : ""}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {treeData?.limitations_note && (
-                  <p style={{ fontSize: 10, color: "var(--fg-dim)", marginTop: 10, lineHeight: 1.5 }}>
-                    <strong>Nota metodológica:</strong> {treeData.limitations_note}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* TAB 4: FECHAS EXACTAS, FUENTES Y CÁLCULO DE DELTAS (2020 -> 2025) */}
-            {activeTab === "fuentes" && metrics && (
-              <>
-                <div className="geobot__card">
-                  <h3>Ventanas satelitales y cómo se calculan los Deltas (2020 → 2025)</h3>
-                  <div className="geobot__kpi-grid" style={{ marginBottom: 10 }}>
-                    <div className="geobot__kpi">
-                      <span className="geobot__kpi-label">Sentinel-2 (2025)</span>
-                      <span className="geobot__kpi-val">{metrics.dataset.s2_2025_scenes}</span>
-                    </div>
-                    <div className="geobot__kpi">
-                      <span className="geobot__kpi-label">Sentinel-2 (2020)</span>
-                      <span className="geobot__kpi-val">{metrics.dataset.s2_2020_scenes ?? "—"}</span>
-                    </div>
-                    <div className="geobot__kpi">
-                      <span className="geobot__kpi-label">Landsat 8/9 (2025)</span>
-                      <span className="geobot__kpi-val">{metrics.dataset.landsat_2025_scenes}</span>
-                    </div>
-                  </div>
-                  <p style={{ fontSize: 11, color: "var(--fg-dim)", margin: 0, lineHeight: 1.5 }}>
-                    Todos los <strong>Deltas</strong> miden el cambio entre el año base{" "}
-                    <strong>2020 (01-ene-2020 a 31-dic-2020)</strong> y el año objetivo{" "}
-                    <strong>2025 (01-ene-2025 a 31-dic-2025)</strong> restando directamente{" "}
-                    <code>Valor(2025) − Valor(2020)</code> píxel a píxel en <code>EPSG:32718</code>.
-                  </p>
-                </div>
-
-                <div className="geobot__card">
-                  <h3>Trazabilidad de las 17 variables predictoras</h3>
-                  <table className="geobot__prov-table">
-                    <thead>
-                      <tr>
-                        <th>Variable</th>
-                        <th>Periodo / Fechas</th>
-                        <th>Fuente y Fórmula / Delta</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(metrics.variables_provenance || []).map((v) => (
-                        <tr key={v.variable}>
-                          <td>
-                            <strong style={{ color: "var(--acid)" }}>{v.variable}</strong>
-                            <div style={{ fontSize: 9.5, color: "var(--fg-dim)" }}>{v.grupo}</div>
-                          </td>
-                          <td>
-                            {v.periodo}
-                            <div style={{ fontSize: 9.5, color: "var(--fg-dim)" }}>Res: {v.resolucion}</div>
-                          </td>
-                          <td>
-                            <div>{v.fuente}</div>
-                            <div style={{ color: "var(--term)", marginTop: 2 }}>{v.formula_o_delta}</div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-          </div>
-        </aside>
-      </section>
-    </main>
+    </div>
   );
 }
