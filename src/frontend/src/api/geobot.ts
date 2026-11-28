@@ -15,6 +15,7 @@ export interface GeobotStatus {
   trees_available: number;
   samples_ready?: boolean;
   blocks_ready?: boolean;
+  public_readonly?: boolean;
   provinces: string[];
 }
 

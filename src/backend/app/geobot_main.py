@@ -1,4 +1,4 @@
-"""GeoBot Áncash — Backend FastAPI independiente (sin datos de incendios McHanaq)."""
+"""GeoBot Áncash — Backend FastAPI unificado (API + Frontend compilado en puerto 8000)."""
 
 from __future__ import annotations
 
@@ -6,42 +6,67 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parents[3]
+DIST_DIR = ROOT / "src" / "frontend" / "dist"
 load_dotenv(ROOT / ".env", override=False)
 
 CORS_ORIGINS = [
     o.strip().rstrip("/")
-    for o in os.getenv("MCHANAQ_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    for o in os.getenv("MCHANAQ_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000").split(",")
     if o.strip()
 ]
 
-app = FastAPI(title="GeoBot Áncash API", version="2.0")
+app = FastAPI(title="GeoBot Áncash API", version="2.1")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=r"^https://[a-z0-9-]+\.trycloudflare\.com$",
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
 
 @app.middleware("http")
-async def disable_cache(request: Request, call_next):
+async def disable_api_cache(request: Request, call_next):
     response = await call_next(request)
-    if request.method == "GET" and response.status_code == 200:
+    if request.method == "GET" and response.status_code == 200 and request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
 
 
-@app.get("/")
 @app.get("/api/v1/health")
 def health():
-    return {"status": "ok", "app": "GeoBot Áncash", "version": "2.0"}
+    return {
+        "status": "ok",
+        "app": "GeoBot Áncash",
+        "version": "2.1",
+        "frontend_ready": (DIST_DIR / "index.html").exists(),
+    }
 
 
 from src.backend.app.routers.geobot import router as geobot_router  # noqa: E402
 
 app.include_router(geobot_router)
+
+# Servir el frontend compilado (src/frontend/dist) desde el mismo puerto 8000 (1 sola URL pública)
+if (DIST_DIR / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(DIST_DIR / "assets")), name="geobot-assets")
+
+
+@app.get("/{full_path:path}")
+def serve_frontend(full_path: str):
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Endpoint API no encontrado")
+    candidate = DIST_DIR / full_path
+    if full_path and candidate.is_file():
+        return FileResponse(str(candidate))
+    index_file = DIST_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(str(index_file))
+    return {"status": "ok", "app": "GeoBot Áncash", "message": "Compila el frontend con npm.cmd run build en src/frontend."}

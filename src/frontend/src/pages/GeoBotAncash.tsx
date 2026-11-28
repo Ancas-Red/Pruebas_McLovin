@@ -524,23 +524,27 @@ export function GeoBotAncash() {
           {tilesLoading ? "Cargando tiles..." : "Refrescar mapa GEE"}
         </button>
 
-        <button
-          type="button"
-          className="geobot__btn"
-          onClick={handleSyncCache}
-          disabled={actionBusy !== null || !status?.ee_initialized}
-        >
-          {actionBusy === "sync" ? "Sincronizando..." : "Re-sincronizar caché"}
-        </button>
+        {!status?.public_readonly && (
+          <>
+            <button
+              type="button"
+              className="geobot__btn"
+              onClick={handleSyncCache}
+              disabled={actionBusy !== null || !status?.ee_initialized}
+            >
+              {actionBusy === "sync" ? "Sincronizando..." : "Re-sincronizar caché"}
+            </button>
 
-        <button
-          type="button"
-          className="geobot__btn"
-          onClick={handleExportAsset}
-          disabled={actionBusy !== null || !status?.ee_initialized}
-        >
-          {actionBusy === "export" ? "Exportando..." : "Exportar Asset 30 m"}
-        </button>
+            <button
+              type="button"
+              className="geobot__btn"
+              onClick={handleExportAsset}
+              disabled={actionBusy !== null || !status?.ee_initialized}
+            >
+              {actionBusy === "export" ? "Exportando..." : "Exportar Asset 30 m"}
+            </button>
+          </>
+        )}
       </section>
 
       <section className="geobot__workspace">

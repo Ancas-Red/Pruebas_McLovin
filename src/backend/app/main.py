@@ -18,6 +18,7 @@ from fastapi import Body, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(ROOT / ".env", override=False)
@@ -30,7 +31,10 @@ CORS_ORIGINS = [
     for o in os.getenv("MCHANAQ_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
     if o.strip()
 ]
-CORS_ORIGIN_REGEX = os.getenv("MCHANAQ_CORS_ORIGIN_REGEX", "").strip() or None
+CORS_ORIGIN_REGEX = (
+    os.getenv("MCHANAQ_CORS_ORIGIN_REGEX", "").strip()
+    or r"^https://[a-z0-9-]+\.trycloudflare\.com$"
+)
 
 TYPES = {"province", "hydro_unit"}
 SENSORS = {"MODIS_TERRA", "MODIS_AQUA", "VIIRS_SNPP"}
@@ -982,11 +986,19 @@ def _fetch_firms_historical_range(
     return result
 
 
+_FRONTEND_DIST = ROOT / "src" / "frontend" / "dist"
+if (_FRONTEND_DIST / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(_FRONTEND_DIST / "assets")), name="geobot-dist-assets")
+
+
 @app.get("/")
 def root_probe():
-    """Sonda liviana en '/' para warm-up / health checks por defecto en Azure App Service."""
+    """Sirve el frontend compilado de GeoBot Áncash si existe; si no, sonda liviana."""
+    idx = _FRONTEND_DIST / "index.html"
+    if idx.exists():
+        return FileResponse(str(idx))
     return {
-        "service": "McHanaq API",
+        "service": "GeoBot Áncash API",
         "status": "ok",
         "health": "/api/v1/health",
     }

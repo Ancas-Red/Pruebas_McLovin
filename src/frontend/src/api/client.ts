@@ -44,8 +44,15 @@ import { ACTIVITY_METRICS, SCHEMA_VERSION, SENSORS } from "./types";
  */
 export function resolveApiBase(raw?: string): string {
   const cleaned = (raw ?? "").trim().replace(/\/+$/, "");
-  if (!cleaned) return "http://localhost:8000/api/v1";
-  return cleaned.endsWith("/api/v1") ? cleaned : `${cleaned}/api/v1`;
+  if (cleaned) {
+    return cleaned.endsWith("/api/v1") ? cleaned : `${cleaned}/api/v1`;
+  }
+  // En desarrollo con Vite (:5173) apuntar a FastAPI local (:8000);
+  // cuando FastAPI sirve el frontend compilado (puerto 8000 o túnel HTTPS público), usar ruta relativa /api/v1.
+  if (typeof window !== "undefined" && window.location.port === "5173") {
+    return "http://localhost:8000/api/v1";
+  }
+  return "/api/v1";
 }
 
 /**

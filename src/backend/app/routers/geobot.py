@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,10 @@ from pydantic import BaseModel, Field
 from src.gee import geobot_ancash_rf as gee_rf
 
 router = APIRouter(prefix="/api/v1/geobot", tags=["GeoBot Áncash"])
+
+
+def _is_public_readonly() -> bool:
+    return os.getenv("GEOBOT_PUBLIC_READONLY", "0").strip().lower() in {"1", "true", "yes"}
 
 ROOT = Path(__file__).resolve().parents[4]
 GEOBOT_DIR = ROOT / "data" / "processed" / "geobot"
@@ -71,6 +76,7 @@ def geobot_status():
         "trees_available": len(cache.get("trees_raw") or []),
         "samples_ready": SAMPLES_GEOJSON.exists(),
         "blocks_ready": BLOCKS_GEOJSON.exists(),
+        "public_readonly": _is_public_readonly(),
         "provinces": gee_rf.PROVINCIAS_ANCASH,
     }
 
@@ -111,6 +117,11 @@ def geobot_tree(tree_number: int):
 
 @router.post("/sync-cache")
 def geobot_sync_cache():
+    if _is_public_readonly():
+        raise HTTPException(
+            status_code=403,
+            detail="Modo público de solo lectura activo (GEOBOT_PUBLIC_READONLY=1) para proteger la cuota EECU.",
+        )
     try:
         data = gee_rf.build_and_save_model_cache(CACHE_PATH, SAMPLES_GEOJSON, BLOCKS_GEOJSON)
         return {
@@ -125,6 +136,11 @@ def geobot_sync_cache():
 
 @router.post("/export-asset")
 def geobot_export_asset():
+    if _is_public_readonly():
+        raise HTTPException(
+            status_code=403,
+            detail="Modo público de solo lectura activo (GEOBOT_PUBLIC_READONLY=1) para proteger la cuota EECU.",
+        )
     try:
         return gee_rf.start_asset_export()
     except Exception as exc:
