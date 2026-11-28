@@ -250,12 +250,18 @@
   </header>
 
   <div class="toolbar">
-    <span class="label">Simular escenario IoTDA en vivo:</span>
+    <span class="label">Simular escenario IoTDA:</span>
     <button class="btn btn-normal" onclick="cargarEscenario('normal', this)">Normal (Seco)</button>
     <button class="btn btn-mod" onclick="cargarEscenario('lluvia_moderada', this)">Lluvia Moderada</button>
     <button class="btn btn-pre active" onclick="cargarEscenario('pre_huaico', this)">Pre-Huaico</button>
     <button class="btn btn-yaku" onclick="cargarEscenario('extremo_yaku', this)">Extremo Yaku (2023)</button>
-    <a href="/docs" target="_blank" style="margin-left:auto;color:#93c5fd;font-size:0.82rem;text-decoration:none;">
+    <button class="btn" style="border-left:4px solid #38bdf8;" onclick="cargarClimaReal(this)">
+      Clima Real En Vivo (Open-Meteo)
+    </button>
+    <button class="btn" style="margin-left:auto;" onclick="exportarReporte()">
+      Exportar Reporte JSON
+    </button>
+    <a href="/docs" target="_blank" style="color:#93c5fd;font-size:0.82rem;text-decoration:none;">
       API Swagger (/docs) ↗
     </a>
   </div>
@@ -326,12 +332,22 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2>
-        <span>Estado por Quebrada (Tiempo Real)</span>
-        <span style="font-size:0.78rem;color:var(--muted);">5 nodos activos</span>
-      </h2>
-      <div class="ravines-list" id="ravines-list">Cargando telemetría...</div>
+    <div>
+      <div class="card">
+        <h2>
+          <span>Estado por Quebrada (Tiempo Real)</span>
+          <span style="font-size:0.78rem;color:var(--muted);">5 nodos activos</span>
+        </h2>
+        <div class="ravines-list" id="ravines-list">Cargando telemetría...</div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h2>
+          <span>Trama MQTT — Huawei Cloud IoTDA (Muestra Q01)</span>
+          <span style="font-size:0.75rem;color:var(--muted);">JSON oficial IoTDA</span>
+        </h2>
+        <pre id="iotda-json" style="margin:0;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:0.74rem;color:#93c5fd;overflow-x:auto;max-height:210px;">Esperando telemetría...</pre>
+      </div>
     </div>
   </div>
 
@@ -352,6 +368,7 @@
 
     let coordsPorId = {};
     let markersLayer = L.layerGroup().addTo(map);
+    let ultimoReporte = null;
 
     async function inicializar() {
       const [rQ, rM] = await Promise.all([
@@ -370,17 +387,24 @@
       await cargarEscenario("pre_huaico");
     }
 
-    async function cargarEscenario(escenario, btnEl) {
-      if (btnEl) {
-        document.querySelectorAll(".toolbar button.btn").forEach((b) => b.classList.remove("active"));
-        btnEl.classList.add("active");
-      }
-      document.getElementById("escenario-actual").textContent = "Escenario: " + escenario;
-
-      const data = await fetch(`/api/huaicos/simular/${escenario}`).then((r) => r.json());
+    function renderizarEvaluaciones(data, etiquetaEscenario) {
+      ultimoReporte = data;
+      document.getElementById("escenario-actual").textContent = etiquetaEscenario;
       const lista = document.getElementById("ravines-list");
       lista.innerHTML = "";
       markersLayer.clearLayers();
+
+      if (data.tramas_iotda && data.tramas_iotda.length > 0) {
+        document.getElementById("iotda-json").textContent = JSON.stringify(data.tramas_iotda[0], null, 2);
+      } else if (data.evaluaciones && data.evaluaciones.length > 0) {
+        document.getElementById("iotda-json").textContent = JSON.stringify({
+          services: [{
+            service_id: "HuaicoTelemetry",
+            properties: data.evaluaciones[0].variables_entrada,
+            fuente: (data.fuentes || ["OPEN_METEO"]).join(", ")
+          }]
+        }, null, 2);
+      }
 
       for (const ev of data.evaluaciones) {
         const meta = coordsPorId[ev.quebrada_id];
@@ -423,6 +447,37 @@
         `;
         lista.appendChild(item);
       }
+    }
+
+    async function cargarEscenario(escenario, btnEl) {
+      if (btnEl) {
+        document.querySelectorAll(".toolbar button.btn").forEach((b) => b.classList.remove("active"));
+        btnEl.classList.add("active");
+      }
+      const data = await fetch(`/api/huaicos/simular/${escenario}`).then((r) => r.json());
+      renderizarEvaluaciones(data, "Escenario: " + escenario);
+    }
+
+    async function cargarClimaReal(btnEl) {
+      if (btnEl) {
+        document.querySelectorAll(".toolbar button.btn").forEach((b) => b.classList.remove("active"));
+        btnEl.classList.add("active");
+      }
+      document.getElementById("escenario-actual").textContent = "Consultando Open-Meteo en vivo...";
+      const data = await fetch("/api/huaicos/clima-real").then((r) => r.json());
+      const fuente = (data.fuentes || []).join(", ");
+      renderizarEvaluaciones(data, "Clima Real (" + fuente + ")");
+    }
+
+    function exportarReporte() {
+      if (!ultimoReporte) return;
+      const blob = new Blob([JSON.stringify(ultimoReporte, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "reporte_alerta_huaicos.json";
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     async function predecirManual() {

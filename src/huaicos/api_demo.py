@@ -24,6 +24,7 @@ from src.huaicos.model_mindspore import (
     entrenar_y_evaluar,
     predecir_desde_propiedades,
 )
+from src.huaicos.weather_live import obtener_clima_real_todas
 
 STATIC_DASHBOARD = Path(__file__).resolve().parent / "static" / "index.html"
 
@@ -99,5 +100,22 @@ def simular_escenario(escenario: str) -> Dict[str, object]:
     return {
         "escenario": escenario,
         "formato_telemetria": "Huawei Cloud IoTDA JSON",
+        "tramas_iotda": tramas,
+        "evaluaciones": evaluaciones,
+    }
+
+
+@app.get("/api/huaicos/clima-real")
+def consultar_clima_real(offline: bool = False) -> Dict[str, object]:
+    lecturas = obtener_clima_real_todas(permitir_red=not offline)
+    evaluaciones: List[Dict[str, object]] = []
+    fuentes = set()
+    for item in lecturas:
+        fuentes.add(str(item["fuente"]))
+        props = item["properties"]  # type: ignore[index]
+        evaluaciones.append(predecir_desde_propiedades(props))  # type: ignore[arg-type]
+    return {
+        "escenario": "clima_real_open_meteo",
+        "fuentes": sorted(fuentes),
         "evaluaciones": evaluaciones,
     }

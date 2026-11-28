@@ -7,11 +7,13 @@ from pathlib import Path
 from src.huaicos.api_demo import (
     STATIC_DASHBOARD,
     TelemetriaEntrada,
+    consultar_clima_real,
     estado,
     listar_quebradas,
     predecir_riesgo,
     simular_escenario,
 )
+from src.huaicos.train_modelarts import entrenar_en_modelarts
 from src.huaicos.config import calcular_escorrentia_scs_mm, clasificar_nivel_alerta
 from src.huaicos.dataset_generator import generar_dataset_piloto
 from src.huaicos.iot_simulator import generar_telemetria_quebrada
@@ -69,7 +71,15 @@ def test_api_endpoints() -> None:
 
     r_sim = simular_escenario("extremo_yaku")
     assert len(r_sim["evaluaciones"]) == 5
+    assert len(r_sim["tramas_iotda"]) == 5
     assert all(ev["nivel_alerta"] in ("NARANJA", "ROJO") for ev in r_sim["evaluaciones"])
+
+    r_clima = consultar_clima_real(offline=True)
+    assert len(r_clima["evaluaciones"]) == 5
+    assert "RESPALDO_OFFLINE" in r_clima["fuentes"]
+
+    m_ma = entrenar_en_modelarts(epochs=50, lr=0.01)
+    assert float(m_ma["accuracy"]) >= 0.90
 
     entrada = TelemetriaEntrada(
         quebrada_id="Q01_LIBERTAD",
