@@ -1,0 +1,48 @@
+{
+  "features": [
+    "rain_intensity_mm_h",
+    "rain_24h_mm",
+    "rain_72h_mm",
+    "soil_moisture_m3_m3",
+    "flow_depth_m",
+    "vibration_rms_m_s2",
+    "slope_pct",
+    "curve_number",
+    "runoff_scs_mm"
+  ],
+  "medias": [
+    2.073412,
+    8.27085,
+    14.925881,
+    0.207036,
+    0.171489,
+    0.258163,
+    37.22,
+    86.0,
+    1.136726
+  ],
+  "desviaciones": [
+    3.768675,
+    9.981758,
+    16.560485,
+    0.110914,
+    0.302205,
+    0.473529,
+    3.551,
+    0.707107,
+    2.929636
+  ],
+  "pesos": [
+    1.055872,
+    0.758469,
+    0.825085,
+    0.511507,
+    0.949109,
+    1.108411,
+    0.023101,
+    0.060346,
+    1.101225
+  ],
+  "sesgo": -2.24511,
+  "motor_objetivo": "Huawei Cloud ModelArts + MindSpore"
+}

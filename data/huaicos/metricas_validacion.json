@@ -1,0 +1,18 @@
+{
+  "accuracy": 0.992,
+  "precision": 0.9652,
+  "recall": 1.0,
+  "f1_score": 0.9823,
+  "roc_auc": 0.9995,
+  "matriz_confusion": {
+    "tp": 111,
+    "fp": 4,
+    "tn": 385,
+    "fn": 0
+  },
+  "motor": "Portable-Compatible-MindSpore",
+  "n_entrenamiento": 2000,
+  "n_prueba": 500,
+  "tiempo_entrenamiento_ms": 2026.53,
+  "latencia_inferencia_ms": 0.002
+}
