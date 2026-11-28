@@ -169,8 +169,23 @@ export interface GeobotTilesResponse {
   available_layers: { key: string; name: string; group: string }[];
 }
 
+export interface NearestDistanceLink {
+  type: "vias" | "agua" | "ccpp" | "oefa";
+  label: string;
+  feature_name: string;
+  from: [number, number];
+  to: [number, number];
+  distance_m: number;
+  color: string;
+  alert?: string | null;
+}
+
 export interface GeobotEvalResult {
-  query_type: "point" | "province";
+  query_type: "point" | "province" | "area";
+  area_mode?: "polygon" | "radius";
+  area_ha?: number;
+  area_km2?: number;
+  radius_m?: number | null;
   mode: string;
   active_asset: string | null;
   has_data: boolean;
@@ -182,6 +197,7 @@ export interface GeobotEvalResult {
   susceptibility?: number;
   susceptibility_pct?: number;
   susceptibility_max_pct?: number;
+  susceptibility_min_pct?: number;
   high_risk_area_pct?: number;
   prediction_binary?: number;
   prediction_label?: string;
@@ -194,6 +210,7 @@ export interface GeobotEvalResult {
   uso_suelo_code?: number;
   uso_suelo_label?: string;
   variables?: Record<string, number | null>;
+  nearest_links?: NearestDistanceLink[];
   message?: string;
 }
 
@@ -238,7 +255,15 @@ export const fetchGeobotTiles = (layer = "susceptibilidad", refresh = false) =>
 export const fetchGeobotContrastCases = () =>
   reqJson<{ cases: ContrastCase[] }>("/contrast-cases");
 
-export const evaluateGeobot = (body: { lat?: number; lon?: number; province?: string }) =>
+export const evaluateGeobot = (body: {
+  lat?: number;
+  lon?: number;
+  utm_east?: number;
+  utm_north?: number;
+  radius_m?: number;
+  polygon?: [number, number][];
+  province?: string;
+}) =>
   reqJson<GeobotEvalResult>("/evaluate", {
     method: "POST",
     body: JSON.stringify(body),

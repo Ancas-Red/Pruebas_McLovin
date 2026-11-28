@@ -63,6 +63,10 @@ def _load_model_cache() -> dict[str, Any]:
 class EvaluateRequest(BaseModel):
     lat: float | None = Field(default=None, ge=-20.0, le=5.0)
     lon: float | None = Field(default=None, ge=-85.0, le=-65.0)
+    utm_east: float | None = Field(default=None, ge=50000.0, le=900000.0)
+    utm_north: float | None = Field(default=None, ge=7500000.0, le=10000000.0)
+    radius_m: float | None = Field(default=None, ge=50.0, le=20000.0)
+    polygon: list[list[float]] | None = None
     province: str | None = None
 
 
@@ -270,10 +274,34 @@ def geobot_evaluate(req: EvaluateRequest):
         except Exception as exc:
             raise HTTPException(status_code=503, detail=str(exc))
 
-    if req.lat is not None and req.lon is not None:
+    lat = req.lat
+    lon = req.lon
+    if (lat is None or lon is None) and req.utm_east is not None and req.utm_north is not None:
+        lat, lon = gee_rf.utm18s_to_wgs84(req.utm_east, req.utm_north)
+
+    if req.polygon and len(req.polygon) >= 3:
         try:
-            return gee_rf.evaluate_point(req.lat, req.lon)
+            return gee_rf.evaluate_area(polygon=req.polygon)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
         except Exception as exc:
             raise HTTPException(status_code=503, detail=str(exc))
 
-    raise HTTPException(status_code=400, detail="Indica 'province' o el par ('lat', 'lon').")
+    if lat is not None and lon is not None and req.radius_m is not None:
+        try:
+            return gee_rf.evaluate_area(lat=lat, lon=lon, radius_m=req.radius_m)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=str(exc))
+
+    if lat is not None and lon is not None:
+        try:
+            return gee_rf.evaluate_point(lat, lon)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=str(exc))
+
+    raise HTTPException(
+        status_code=400,
+        detail="Indica 'province', ('lat','lon'), ('utm_east','utm_north') o un 'polygon' de >= 3 vértices.",
+    )

@@ -45,7 +45,9 @@ import {
 import "../styles/geobot.css";
 
 type NavSection = "exploracion" | "validacion" | "modelo" | "metodologia";
-type AccordionKey = "provincias" | "capas" | "basemap" | "malla" | "coordenadas" | "filtros";
+type AccordionKey = "coordenadas" | "provincias" | "capas" | "basemap" | "malla" | "filtros";
+type SelectionMode = "point" | "radius" | "polygon";
+type CoordInputCrs = "wgs84" | "utm18s";
 type BasemapId = "google_sat" | "google_hyb" | "osm" | "opentopo" | "esri_sat";
 type VectorLayerKey = "botaderos_oefa_170" | "provincias_ancash" | "bloques_25km" | "muestras_train_test";
 type GeeLayerKey =
@@ -264,7 +266,7 @@ export function GeoBotAncash() {
   const [tilesError, setTilesError] = useState<string | null>(null);
 
   const [activeNav, setActiveNav] = useState<NavSection>("exploracion");
-  const [openAcc, setOpenAcc] = useState<AccordionKey | null>("capas");
+  const [openAcc, setOpenAcc] = useState<AccordionKey | null>("coordenadas");
 
   const [basemap, setBasemap] = useState<BasemapId>("google_sat");
   const [geeLayer, setGeeLayer] = useState<GeeLayerKey>("susceptibilidad");
@@ -273,11 +275,19 @@ export function GeoBotAncash() {
   const [showBlocks, setShowBlocks] = useState(true);
   const [showSamples, setShowSamples] = useState(true);
   const [showOefaAll, setShowOefaAll] = useState(false);
+  const [showDistances, setShowDistances] = useState(true);
+
+  const [selectionMode, setSelectionMode] = useState<SelectionMode>("point");
+  const [coordCrs, setCoordCrs] = useState<CoordInputCrs>("wgs84");
+  const [radiusM, setRadiusM] = useState<number>(500);
+  const [polygonPts, setPolygonPts] = useState<[number, number][]>([]);
 
   const [selectedProvince, setSelectedProvince] = useState<string>("Todo Áncash");
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   const [manualLat, setManualLat] = useState<string>("-9.13");
   const [manualLon, setManualLon] = useState<string>("-78.49");
+  const [manualUtmE, setManualUtmE] = useState<string>("116311");
+  const [manualUtmN, setManualUtmN] = useState<string>("8988919");
 
   const [evalResult, setEvalResult] = useState<GeobotEvalResult | null>(null);
   const [evalLoading, setEvalLoading] = useState(false);
@@ -317,6 +327,8 @@ export function GeoBotAncash() {
   const blocksLayerRef = useRef<L.GeoJSON | null>(null);
   const samplesLayerRef = useRef<L.LayerGroup | null>(null);
   const oefaLayerRef = useRef<L.LayerGroup | null>(null);
+  const distanceLayerRef = useRef<L.LayerGroup | null>(null);
+  const areaLayerRef = useRef<L.LayerGroup | null>(null);
   const clickMarkerRef = useRef<L.CircleMarker | null>(null);
   const provinceBoundsRef = useRef<Record<string, L.LatLngBounds>>({});
   const initialEvalDoneRef = useRef(false);
@@ -325,10 +337,14 @@ export function GeoBotAncash() {
   const showProvincesRef = useRef(showProvinces);
   const showSamplesRef = useRef(showSamples);
   const showOefaAllRef = useRef(showOefaAll);
+  const selectionModeRef = useRef(selectionMode);
+  const radiusMRef = useRef(radiusM);
   showBlocksRef.current = showBlocks;
   showProvincesRef.current = showProvinces;
   showSamplesRef.current = showSamples;
   showOefaAllRef.current = showOefaAll;
+  selectionModeRef.current = selectionMode;
+  radiusMRef.current = radiusM;
 
   // Cerrar menús desplegables de cabecera al hacer clic fuera
   useEffect(() => {
@@ -352,37 +368,197 @@ export function GeoBotAncash() {
     }
   }, [activeNav]);
 
-  const handleEvaluatePoint = useCallback(async (lat: number, lon: number, customLabel?: string) => {
+  const clearAreaOverlay = useCallback(() => {
+    if (areaLayerRef.current && mapRef.current) {
+      mapRef.current.removeLayer(areaLayerRef.current);
+      areaLayerRef.current = null;
+    }
+  }, []);
+
+  const placeCenterMarker = useCallback((lat: number, lon: number) => {
+    if (!mapRef.current) return;
+    if (clickMarkerRef.current) {
+      clickMarkerRef.current.setLatLng([lat, lon]);
+    } else {
+      clickMarkerRef.current = L.circleMarker([lat, lon], {
+        radius: 7,
+        color: "#040806",
+        weight: 2.5,
+        fillColor: "#d8ff33",
+        fillOpacity: 0.96,
+      }).addTo(mapRef.current);
+    }
+    clickMarkerRef.current.bringToFront();
+  }, []);
+
+  const handleEvaluatePoint = useCallback(
+    async (lat: number, lon: number, customLabel?: string) => {
+      setActiveNav("exploracion");
+      setEvalLoading(true);
+      setEvalError(null);
+      setSelectedLabel(customLabel || null);
+      setManualLat(lat.toFixed(4));
+      setManualLon(lon.toFixed(4));
+      clearAreaOverlay();
+      placeCenterMarker(lat, lon);
+
+      try {
+        const res = await evaluateGeobot({ lat, lon });
+        setEvalResult(res);
+        if (res.utm_18s) {
+          setManualUtmE(String(res.utm_18s.east_m));
+          setManualUtmN(String(res.utm_18s.north_m));
+        }
+      } catch (err) {
+        setEvalError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setEvalLoading(false);
+      }
+    },
+    [clearAreaOverlay, placeCenterMarker]
+  );
+
+  const handleEvaluateRadius = useCallback(
+    async (lat: number, lon: number, radius: number, customLabel?: string) => {
+      setActiveNav("exploracion");
+      setEvalLoading(true);
+      setEvalError(null);
+      setSelectedLabel(customLabel || `Área circular (r = ${radius} m)`);
+      setManualLat(lat.toFixed(4));
+      setManualLon(lon.toFixed(4));
+      clearAreaOverlay();
+      placeCenterMarker(lat, lon);
+
+      if (mapRef.current) {
+        const grp = L.layerGroup();
+        L.circle([lat, lon], {
+          radius,
+          color: "#d8ff33",
+          weight: 2.2,
+          dashArray: "6 4",
+          fillColor: "#d8ff33",
+          fillOpacity: 0.14,
+        }).addTo(grp);
+        grp.addTo(mapRef.current);
+        areaLayerRef.current = grp;
+      }
+
+      try {
+        const res = await evaluateGeobot({ lat, lon, radius_m: radius });
+        setEvalResult(res);
+        if (res.utm_18s) {
+          setManualUtmE(String(res.utm_18s.east_m));
+          setManualUtmN(String(res.utm_18s.north_m));
+        }
+      } catch (err) {
+        setEvalError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setEvalLoading(false);
+      }
+    },
+    [clearAreaOverlay, placeCenterMarker]
+  );
+
+  const handleEvaluatePolygon = useCallback(
+    async (pts: [number, number][]) => {
+      if (pts.length < 3) return;
+      setActiveNav("exploracion");
+      setEvalLoading(true);
+      setEvalError(null);
+      setSelectedLabel(`Polígono seleccionado (${pts.length} vértices)`);
+
+      try {
+        const geoPoly: [number, number][] = pts.map(([la, lo]) => [lo, la]);
+        const res = await evaluateGeobot({ polygon: geoPoly });
+        setEvalResult(res);
+        if (res.lat !== undefined && res.lon !== undefined) {
+          placeCenterMarker(res.lat, res.lon);
+          setManualLat(res.lat.toFixed(4));
+          setManualLon(res.lon.toFixed(4));
+        }
+        if (res.utm_18s) {
+          setManualUtmE(String(res.utm_18s.east_m));
+          setManualUtmN(String(res.utm_18s.north_m));
+        }
+      } catch (err) {
+        setEvalError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setEvalLoading(false);
+      }
+    },
+    [placeCenterMarker]
+  );
+
+  const handleEvaluateByCoordForm = useCallback(async () => {
+    if (coordCrs === "wgs84") {
+      const la = Number(manualLat);
+      const lo = Number(manualLon);
+      if (!Number.isFinite(la) || !Number.isFinite(lo)) return;
+      mapRef.current?.setView([la, lo], 14);
+      if (selectionMode === "radius") {
+        await handleEvaluateRadius(la, lo, radiusM);
+      } else {
+        await handleEvaluatePoint(la, lo);
+      }
+      return;
+    }
+
+    const east = Number(manualUtmE);
+    const north = Number(manualUtmN);
+    if (!Number.isFinite(east) || !Number.isFinite(north)) return;
     setActiveNav("exploracion");
     setEvalLoading(true);
     setEvalError(null);
-    setSelectedLabel(customLabel || null);
-    setManualLat(lat.toFixed(4));
-    setManualLon(lon.toFixed(4));
-
-    if (mapRef.current) {
-      if (clickMarkerRef.current) {
-        clickMarkerRef.current.setLatLng([lat, lon]);
-      } else {
-        clickMarkerRef.current = L.circleMarker([lat, lon], {
-          radius: 7,
-          color: "#040806",
-          weight: 2.5,
-          fillColor: "#d8ff33",
-          fillOpacity: 0.96,
-        }).addTo(mapRef.current);
-      }
-      clickMarkerRef.current.bringToFront();
-    }
+    setSelectedLabel(
+      selectionMode === "radius"
+        ? `Área UTM 18S (r = ${radiusM} m)`
+        : `Punto UTM 18S (E ${Math.round(east)}, N ${Math.round(north)})`
+    );
+    clearAreaOverlay();
     try {
-      const res = await evaluateGeobot({ lat, lon });
+      const res = await evaluateGeobot({
+        utm_east: east,
+        utm_north: north,
+        ...(selectionMode === "radius" ? { radius_m: radiusM } : {}),
+      });
       setEvalResult(res);
+      if (res.lat !== undefined && res.lon !== undefined) {
+        setManualLat(res.lat.toFixed(4));
+        setManualLon(res.lon.toFixed(4));
+        mapRef.current?.setView([res.lat, res.lon], 14);
+        placeCenterMarker(res.lat, res.lon);
+        if (selectionMode === "radius" && mapRef.current) {
+          const grp = L.layerGroup();
+          L.circle([res.lat, res.lon], {
+            radius: radiusM,
+            color: "#d8ff33",
+            weight: 2.2,
+            dashArray: "6 4",
+            fillColor: "#d8ff33",
+            fillOpacity: 0.14,
+          }).addTo(grp);
+          grp.addTo(mapRef.current);
+          areaLayerRef.current = grp;
+        }
+      }
     } catch (err) {
       setEvalError(err instanceof Error ? err.message : String(err));
     } finally {
       setEvalLoading(false);
     }
-  }, []);
+  }, [
+    clearAreaOverlay,
+    coordCrs,
+    handleEvaluatePoint,
+    handleEvaluateRadius,
+    manualLat,
+    manualLon,
+    manualUtmE,
+    manualUtmN,
+    placeCenterMarker,
+    radiusM,
+    selectionMode,
+  ]);
 
   const handleEvaluateProvince = useCallback(async (prov: string) => {
     setSelectedProvince(prov);
@@ -525,7 +701,14 @@ export function GeoBotAncash() {
     }).addTo(map);
 
     map.on("click", (e: L.LeafletMouseEvent) => {
-      handleEvaluatePoint(e.latlng.lat, e.latlng.lng);
+      const modeNow = selectionModeRef.current;
+      if (modeNow === "polygon") {
+        setPolygonPts((prev) => [...prev, [e.latlng.lat, e.latlng.lng]]);
+      } else if (modeNow === "radius") {
+        handleEvaluateRadius(e.latlng.lat, e.latlng.lng, radiusMRef.current);
+      } else {
+        handleEvaluatePoint(e.latlng.lat, e.latlng.lng);
+      }
     });
 
     // 1. Malla de bloques espaciales 25 km × 25 km
@@ -674,13 +857,107 @@ export function GeoBotAncash() {
       provincesLayerRef.current = null;
       samplesLayerRef.current = null;
       oefaLayerRef.current = null;
+      distanceLayerRef.current = null;
+      areaLayerRef.current = null;
       clickMarkerRef.current = null;
       geeTileRef.current = null;
       baseLayerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
-  }, [handleEvaluatePoint]);
+  }, [handleEvaluatePoint, handleEvaluateRadius]);
+
+  // Dibujar polígono interactivo cuando el usuario añade vértices en modo Polígono
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (selectionMode !== "polygon") return;
+    if (areaLayerRef.current) {
+      map.removeLayer(areaLayerRef.current);
+      areaLayerRef.current = null;
+    }
+    if (polygonPts.length === 0) return;
+    const grp = L.layerGroup();
+    if (polygonPts.length >= 3) {
+      L.polygon(polygonPts, {
+        color: "#d8ff33",
+        weight: 2.2,
+        dashArray: "6 4",
+        fillColor: "#d8ff33",
+        fillOpacity: 0.16,
+      }).addTo(grp);
+    } else if (polygonPts.length === 2) {
+      L.polyline(polygonPts, { color: "#d8ff33", weight: 2, dashArray: "5 4" }).addTo(grp);
+    }
+    polygonPts.forEach((pt, idx) => {
+      L.circleMarker(pt, {
+        radius: 5,
+        color: "#040806",
+        weight: 1.5,
+        fillColor: idx === 0 ? "#39e08a" : "#d8ff33",
+        fillOpacity: 1,
+      }).addTo(grp);
+    });
+    grp.addTo(map);
+    areaLayerRef.current = grp;
+  }, [polygonPts, selectionMode]);
+
+  // Dibujar líneas punteadas exactas hacia ruta vial, cuerpo de agua, CCPP y OEFA más cercanos
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (distanceLayerRef.current) {
+      map.removeLayer(distanceLayerRef.current);
+      distanceLayerRef.current = null;
+    }
+    const links = evalResult?.nearest_links;
+    if (!showDistances || !links || links.length === 0) return;
+
+    const grp = L.layerGroup();
+    for (const lk of links) {
+      const distText =
+        lk.distance_m >= 1000
+          ? `${(lk.distance_m / 1000).toFixed(2)} km`
+          : `${Math.round(lk.distance_m)} m`;
+      const shortPrefix =
+        lk.type === "vias"
+          ? "Vía"
+          : lk.type === "agua"
+            ? "Agua"
+            : lk.type === "ccpp"
+              ? "CCPP"
+              : "OEFA";
+
+      const line = L.polyline([lk.from, lk.to], {
+        color: lk.color,
+        weight: 2.6,
+        dashArray: "7 6",
+        opacity: 0.95,
+      });
+      line.bindTooltip(
+        `<strong>${shortPrefix}: ${distText}</strong> · ${lk.feature_name}${lk.alert ? ` (${lk.alert})` : ""}`,
+        { sticky: true, className: "gb-dist-tooltip" }
+      );
+      line.addTo(grp);
+
+      const dot = L.circleMarker(lk.to, {
+        radius: 5,
+        color: "#040806",
+        weight: 1.8,
+        fillColor: lk.color,
+        fillOpacity: 1,
+      });
+      dot.bindTooltip(`${shortPrefix}: ${distText}`, {
+        permanent: false,
+        direction: "top",
+        className: "gb-dist-tooltip",
+      });
+      dot.addTo(grp);
+    }
+    grp.addTo(map);
+    distanceLayerRef.current = grp;
+    if (clickMarkerRef.current) clickMarkerRef.current.bringToFront();
+  }, [evalResult, showDistances]);
 
   // Actualizar mapa base
   useEffect(() => {
@@ -1230,11 +1507,198 @@ export function GeoBotAncash() {
 
         {/* ---------- VISTA 1: EXPLORACIÓN (3 COLUMNAS — SIEMPRE MONTADA PARA CONSERVAR EL MAPA) ---------- */}
         <section className={`gb-explore ${activeNav !== "exploracion" ? "gb-explore--hidden" : ""}`}>
-          {/* COLUMNA IZQUIERDA: Acordeones de exploración */}
+          {/* COLUMNA IZQUIERDA: Punto/Área + Acordeones de exploración + Cartel de aviso */}
           <aside className="gb-rail" aria-label="Controles de exploración">
             <div className="gb-rail__head">Exploración</div>
 
-            {/* 1. Provincias */}
+            {/* 1. Punto / Área y Coordenadas (WGS84 o UTM 18S) — primero y visible al entrar */}
+            <div className={`gb-acc ${openAcc === "coordenadas" ? "gb-acc--open" : ""}`}>
+              <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("coordenadas")}>
+                <span className="gb-acc__left">
+                  <span className="gb-acc__icon">⌖</span>
+                  <span>Punto / Área</span>
+                </span>
+                <span className="gb-acc__chev">▾</span>
+              </button>
+              {openAcc === "coordenadas" && (
+                <div className="gb-acc__body">
+                  <div className="gb-seg-3" role="group" aria-label="Modo de selección en el mapa">
+                    {(
+                      [
+                        ["point", "Punto"],
+                        ["radius", "Radio"],
+                        ["polygon", "Polígono"],
+                      ] as [SelectionMode, string][]
+                    ).map(([m, lbl]) => (
+                      <button
+                        key={m}
+                        type="button"
+                        className={`gb-seg__btn ${selectionMode === m ? "gb-seg__btn--active" : ""}`}
+                        onClick={() => {
+                          setSelectionMode(m);
+                          if (m !== "polygon") setPolygonPts([]);
+                          if (m === "point") clearAreaOverlay();
+                        }}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+
+                  {selectionMode === "polygon" ? (
+                    <>
+                      <div style={{ fontSize: 10, color: "var(--fg-dim)", lineHeight: 1.45 }}>
+                        Haz clic en el mapa para marcar vértices del área (mín. 3). Vértices:{" "}
+                        <strong style={{ color: "var(--acid)" }}>{polygonPts.length}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="gb-btn gb-btn--primary"
+                        disabled={polygonPts.length < 3 || evalLoading}
+                        onClick={() => handleEvaluatePolygon(polygonPts)}
+                      >
+                        Evaluar área ({polygonPts.length} vért.)
+                      </button>
+                      <div className="gb-poly-actions">
+                        <button
+                          type="button"
+                          className="gb-btn"
+                          disabled={polygonPts.length === 0}
+                          onClick={() => setPolygonPts((p) => p.slice(0, -1))}
+                        >
+                          Deshacer
+                        </button>
+                        <button
+                          type="button"
+                          className="gb-btn"
+                          disabled={polygonPts.length === 0}
+                          onClick={() => {
+                            setPolygonPts([]);
+                            clearAreaOverlay();
+                          }}
+                        >
+                          Limpiar
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="gb-seg" style={{ marginBottom: 0 }}>
+                        <button
+                          type="button"
+                          className={`gb-seg__btn ${coordCrs === "wgs84" ? "gb-seg__btn--active" : ""}`}
+                          onClick={() => setCoordCrs("wgs84")}
+                        >
+                          WGS84 (Lat/Lon)
+                        </button>
+                        <button
+                          type="button"
+                          className={`gb-seg__btn ${coordCrs === "utm18s" ? "gb-seg__btn--active" : ""}`}
+                          onClick={() => setCoordCrs("utm18s")}
+                        >
+                          UTM 18S (m)
+                        </button>
+                      </div>
+
+                      {coordCrs === "wgs84" ? (
+                        <div className="gb-coord-grid">
+                          <input
+                            type="number"
+                            step="0.0001"
+                            className="gb-input"
+                            value={manualLat}
+                            onChange={(e) => setManualLat(e.target.value)}
+                            placeholder="Lat (-9.46)"
+                            aria-label="Latitud WGS84"
+                          />
+                          <input
+                            type="number"
+                            step="0.0001"
+                            className="gb-input"
+                            value={manualLon}
+                            onChange={(e) => setManualLon(e.target.value)}
+                            placeholder="Lon (-77.54)"
+                            aria-label="Longitud WGS84"
+                          />
+                        </div>
+                      ) : (
+                        <div className="gb-coord-grid">
+                          <input
+                            type="number"
+                            step="1"
+                            className="gb-input"
+                            value={manualUtmE}
+                            onChange={(e) => setManualUtmE(e.target.value)}
+                            placeholder="Este (m)"
+                            aria-label="Este UTM 18S"
+                          />
+                          <input
+                            type="number"
+                            step="1"
+                            className="gb-input"
+                            value={manualUtmN}
+                            onChange={(e) => setManualUtmN(e.target.value)}
+                            placeholder="Norte (m)"
+                            aria-label="Norte UTM 18S"
+                          />
+                        </div>
+                      )}
+
+                      {selectionMode === "radius" && (
+                        <select
+                          aria-label="Radio del área a evaluar"
+                          className="gb-select"
+                          value={radiusM}
+                          onChange={(e) => setRadiusM(Number(e.target.value))}
+                        >
+                          <option value={250}>Radio: 250 m (~19,6 ha)</option>
+                          <option value={500}>Radio: 500 m (~78,5 ha)</option>
+                          <option value={1000}>Radio: 1 000 m (~314 ha)</option>
+                          <option value={2000}>Radio: 2 000 m (~1 257 ha)</option>
+                        </select>
+                      )}
+
+                      <button
+                        type="button"
+                        className="gb-btn gb-btn--primary"
+                        disabled={evalLoading}
+                        onClick={handleEvaluateByCoordForm}
+                      >
+                        {selectionMode === "radius" ? `Evaluar área (r = ${radiusM} m)` : "Evaluar coordenada"}
+                      </button>
+                    </>
+                  )}
+
+                  <div style={{ fontSize: 10, color: "var(--fg-dim)", marginTop: 2 }}>
+                    Casos de contraste en vivo (GEE):
+                  </div>
+                  <div className="gb-case-mini-list">
+                    {contrastCases.map((c) => (
+                      <button
+                        key={c.name}
+                        type="button"
+                        className="gb-case-mini"
+                        onClick={() => {
+                          setSelectionMode("point");
+                          setPolygonPts([]);
+                          mapRef.current?.setView([c.lat, c.lon], 14);
+                          handleEvaluatePoint(c.lat, c.lon, c.name);
+                        }}
+                      >
+                        <span>{c.name}</span>
+                        <span className="gb-case-mini__meta">
+                          {c.susceptibility_pct !== undefined
+                            ? `${c.susceptibility_pct}% · ${c.level}`
+                            : "Evaluar en vivo →"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 2. Provincias */}
             <div className={`gb-acc ${openAcc === "provincias" ? "gb-acc--open" : ""}`}>
               <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("provincias")}>
                 <span className="gb-acc__left">
@@ -1265,7 +1729,7 @@ export function GeoBotAncash() {
               )}
             </div>
 
-            {/* 2. Capas temáticas (18 capas GEE) */}
+            {/* 3. Capas temáticas (18 capas GEE) */}
             <div className={`gb-acc ${openAcc === "capas" ? "gb-acc--open" : ""}`}>
               <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("capas")}>
                 <span className="gb-acc__left">
@@ -1308,7 +1772,7 @@ export function GeoBotAncash() {
               )}
             </div>
 
-            {/* 3. Mapa base */}
+            {/* 4. Mapa base */}
             <div className={`gb-acc ${openAcc === "basemap" ? "gb-acc--open" : ""}`}>
               <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("basemap")}>
                 <span className="gb-acc__left">
@@ -1335,7 +1799,7 @@ export function GeoBotAncash() {
               )}
             </div>
 
-            {/* 4. Malla espacial */}
+            {/* 5. Malla espacial y líneas punteadas */}
             <div className={`gb-acc ${openAcc === "malla" ? "gb-acc--open" : ""}`}>
               <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("malla")}>
                 <span className="gb-acc__left">
@@ -1346,6 +1810,14 @@ export function GeoBotAncash() {
               </button>
               {openAcc === "malla" && (
                 <div className="gb-acc__body">
+                  <label className="gb-check">
+                    <input
+                      type="checkbox"
+                      checked={showDistances}
+                      onChange={(e) => setShowDistances(e.target.checked)}
+                    />
+                    <span>Líneas punteadas (vía/agua/CCPP)</span>
+                  </label>
                   <label className="gb-check">
                     <input type="checkbox" checked={showBlocks} onChange={(e) => setShowBlocks(e.target.checked)} />
                     <span>Malla 25 km (98 bloques)</span>
@@ -1366,79 +1838,6 @@ export function GeoBotAncash() {
                     />
                     <span>Límites provinciales (20)</span>
                   </label>
-                </div>
-              )}
-            </div>
-
-            {/* 5. Coordenadas y casos de contraste */}
-            <div className={`gb-acc ${openAcc === "coordenadas" ? "gb-acc--open" : ""}`}>
-              <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("coordenadas")}>
-                <span className="gb-acc__left">
-                  <span className="gb-acc__icon">⌖</span>
-                  <span>Coordenadas</span>
-                </span>
-                <span className="gb-acc__chev">▾</span>
-              </button>
-              {openAcc === "coordenadas" && (
-                <div className="gb-acc__body">
-                  <div className="gb-coord-grid">
-                    <input
-                      type="number"
-                      step="0.0001"
-                      className="gb-input"
-                      value={manualLat}
-                      onChange={(e) => setManualLat(e.target.value)}
-                      placeholder="Lat (-9.46)"
-                      aria-label="Latitud"
-                    />
-                    <input
-                      type="number"
-                      step="0.0001"
-                      className="gb-input"
-                      value={manualLon}
-                      onChange={(e) => setManualLon(e.target.value)}
-                      placeholder="Lon (-77.54)"
-                      aria-label="Longitud"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    className="gb-btn gb-btn--primary"
-                    onClick={() => {
-                      const la = Number(manualLat);
-                      const lo = Number(manualLon);
-                      if (Number.isFinite(la) && Number.isFinite(lo)) {
-                        mapRef.current?.setView([la, lo], 14);
-                        handleEvaluatePoint(la, lo);
-                      }
-                    }}
-                  >
-                    Evaluar coordenada
-                  </button>
-
-                  <div style={{ fontSize: 10, color: "var(--fg-dim)", marginTop: 4 }}>
-                    Casos de contraste en vivo (GEE):
-                  </div>
-                  <div className="gb-case-mini-list">
-                    {contrastCases.map((c) => (
-                      <button
-                        key={c.name}
-                        type="button"
-                        className="gb-case-mini"
-                        onClick={() => {
-                          mapRef.current?.setView([c.lat, c.lon], 15);
-                          handleEvaluatePoint(c.lat, c.lon, c.name);
-                        }}
-                      >
-                        <span>{c.name}</span>
-                        <span className="gb-case-mini__meta">
-                          {c.susceptibility_pct !== undefined
-                            ? `${c.susceptibility_pct}% · ${c.level}`
-                            : "Evaluar en vivo →"}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
                 </div>
               )}
             </div>
@@ -1465,6 +1864,17 @@ export function GeoBotAncash() {
                   </button>
                 </div>
               )}
+            </div>
+
+            {/* Cartel de aviso científico abajo a la izquierda */}
+            <div className="gb-disclaimer" role="note" aria-label="Aviso de interpretación del modelo">
+              <strong>Aviso de interpretación:</strong> Estos valores son{" "}
+              <span style={{ color: "var(--fg)" }}>estimaciones de condiciones ambientales</span> para categorizar la
+              susceptibilidad a un botadero.{" "}
+              <span style={{ color: "var(--fg)" }}>No constituyen una prueba decisiva</span> ni verificación oficial,
+              ya que existe un margen de error estadístico (~
+              {metrics ? (100 - metrics.metrics.accuracy_pct).toFixed(1) : "4.1"}% en validación espacial; exactitud{" "}
+              {metrics ? metrics.metrics.accuracy_pct : 95.89}%) que requiere comprobación en campo.
             </div>
           </aside>
 
@@ -1598,9 +2008,11 @@ export function GeoBotAncash() {
                     <span className="gb-gauge-sub">
                       {evalResult.query_type === "point"
                         ? `${evalResult.prediction_label} · ${evalResult.oefa_status}`
-                        : `Máx. provincial: ${evalResult.susceptibility_max_pct}% · Riesgo alto: ${evalResult.high_risk_area_pct}% · OEFA: ${evalResult.oefa_botaderos_count}`}
+                        : evalResult.query_type === "area"
+                          ? `Área: ${evalResult.area_ha} ha (${evalResult.area_km2} km²) · Rango: ${evalResult.susceptibility_min_pct}%–${evalResult.susceptibility_max_pct}% · Riesgo alto: ${evalResult.high_risk_area_pct}% · OEFA: ${evalResult.oefa_botaderos_count}`
+                          : `Máx. provincial: ${evalResult.susceptibility_max_pct}% · Riesgo alto: ${evalResult.high_risk_area_pct}% · OEFA: ${evalResult.oefa_botaderos_count}`}
                     </span>
-                    {evalResult.query_type === "point" && evalResult.utm_18s && (
+                    {(evalResult.query_type === "point" || evalResult.query_type === "area") && evalResult.utm_18s && (
                       <span className="gb-gauge-sub">
                         UTM 18S: E {evalResult.utm_18s.east_m} m · N {evalResult.utm_18s.north_m} m
                       </span>
@@ -1613,6 +2025,28 @@ export function GeoBotAncash() {
                   </span>
                 )}
               </div>
+
+              {evalResult?.nearest_links && evalResult.nearest_links.length > 0 && (
+                <div className="gb-dist-list" aria-label="Distancias medidas con líneas punteadas">
+                  {evalResult.nearest_links.map((lk) => {
+                    const distText =
+                      lk.distance_m >= 1000
+                        ? `${(lk.distance_m / 1000).toFixed(2)} km`
+                        : `${Math.round(lk.distance_m)} m`;
+                    return (
+                      <div key={lk.type} className="gb-dist-row" title={`${lk.label}: ${lk.feature_name}`}>
+                        <span className="gb-dist-row__left">
+                          <span className="gb-dist-dash" style={{ color: lk.color }} />
+                          <span className="gb-dist-row__name">{lk.feature_name}</span>
+                        </span>
+                        <span className="gb-dist-row__val" style={{ color: lk.color }}>
+                          {distText}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="gb-card">
@@ -1697,13 +2131,17 @@ export function GeoBotAncash() {
 
                 <div className="gb-metric-strip" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
                   <div className="gb-mini-kpi">
-                    <span className="gb-mini-kpi__lbl">Media ± σ · Botaderos (C1)</span>
+                    <span className="gb-mini-kpi__lbl">
+                      Media ± <span style={{ textTransform: "none" }}>σ</span> · Botaderos (C1)
+                    </span>
                     <span className="gb-mini-kpi__val" style={{ color: "#ff6b4a" }}>
                       {variability.class_1.mean}% ± {variability.class_1.std}%
                     </span>
                   </div>
                   <div className="gb-mini-kpi">
-                    <span className="gb-mini-kpi__lbl">Media ± σ · No-Botadero (C0)</span>
+                    <span className="gb-mini-kpi__lbl">
+                      Media ± <span style={{ textTransform: "none" }}>σ</span> · No-Botadero (C0)
+                    </span>
                     <span className="gb-mini-kpi__val" style={{ color: "#39e08a" }}>
                       {variability.class_0.mean}% ± {variability.class_0.std}%
                     </span>
@@ -1794,9 +2232,15 @@ export function GeoBotAncash() {
                     <tr>
                       <th>Grupo de muestras</th>
                       <th>n</th>
-                      <th>Media (μ)</th>
-                      <th>Desv. estándar (σ)</th>
-                      <th>Varianza (σ²)</th>
+                      <th>
+                        Media (<span style={{ textTransform: "none" }}>μ</span>)
+                      </th>
+                      <th>
+                        Desv. estándar (<span style={{ textTransform: "none" }}>σ</span>)
+                      </th>
+                      <th>
+                        Varianza (<span style={{ textTransform: "none" }}>σ²</span>)
+                      </th>
                       <th>Mediana</th>
                       <th>IQR (Q1–Q3)</th>
                       <th>Mín – Máx</th>

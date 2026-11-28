@@ -1306,3 +1306,105 @@
   background: var(--moss) !important;
   color: var(--acid) !important;
 }
+
+/* Etiquetas compactas sobre líneas punteadas de distancia */
+.gb-dist-tooltip.leaflet-tooltip {
+  background: rgba(7, 16, 11, 0.92);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.gb-dist-tooltip.leaflet-tooltip::before {
+  display: none;
+}
+
+/* Selector 3-modos (Punto / Radio / Polígono) */
+.gb-seg-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.gb-seg-3 .gb-seg__btn {
+  padding: 5px 4px;
+  font-size: 10px;
+}
+
+.gb-poly-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+/* Lista de distancias medidas en el panel derecho */
+.gb-dist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.gb-dist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+  font-size: 10.5px;
+}
+
+.gb-dist-row__left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gb-dist-dash {
+  width: 14px;
+  height: 0;
+  border-top: 2.5px dashed currentColor;
+  flex-shrink: 0;
+}
+
+.gb-dist-row__name {
+  color: var(--fg-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gb-dist-row__val {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Cartel de aviso científico abajo a la izquierda en Exploración */
+.gb-disclaimer {
+  margin-top: auto;
+  background: rgba(255, 178, 36, 0.07);
+  border: 1px solid rgba(255, 178, 36, 0.42);
+  border-left: 3px solid var(--warn);
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--fg-dim);
+  flex-shrink: 0;
+}
+
+.gb-disclaimer strong {
+  color: var(--warn);
+}

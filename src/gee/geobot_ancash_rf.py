@@ -1484,6 +1484,225 @@ def _round_vars(vals: dict[str, Any]) -> dict[str, float | None]:
     return cleaned
 
 
+_TRANSFORM_4326_TO_32718 = None
+_TRANSFORM_32718_TO_4326 = None
+
+
+def _get_utm_transformers():
+    global _TRANSFORM_4326_TO_32718, _TRANSFORM_32718_TO_4326
+    if _TRANSFORM_4326_TO_32718 is None:
+        from pyproj import Transformer
+
+        _TRANSFORM_4326_TO_32718 = Transformer.from_crs("EPSG:4326", "EPSG:32718", always_xy=True)
+        _TRANSFORM_32718_TO_4326 = Transformer.from_crs("EPSG:32718", "EPSG:4326", always_xy=True)
+    return _TRANSFORM_4326_TO_32718, _TRANSFORM_32718_TO_4326
+
+
+def utm18s_to_wgs84(east_m: float, north_m: float) -> tuple[float, float]:
+    """Convierte coordenadas UTM Zona 18S (EPSG:32718) a (lat, lon) WGS84."""
+    _, inv = _get_utm_transformers()
+    lon, lat = inv.transform(float(east_m), float(north_m))
+    return float(lat), float(lon)
+
+
+def _closest_point_on_segment_xy(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> tuple[float, float, float]:
+    dx = bx - ax
+    dy = by - ay
+    seg_len2 = dx * dx + dy * dy
+    if seg_len2 <= 1e-12:
+        qx, qy = ax, ay
+    else:
+        t = ((px - ax) * dx + (py - ay) * dy) / seg_len2
+        t = max(0.0, min(1.0, t))
+        qx = ax + t * dx
+        qy = ay + t * dy
+    dist = math.hypot(px - qx, py - qy)
+    return qx, qy, dist
+
+
+def _closest_point_on_geojson_geom(lat: float, lon: float, geom: dict[str, Any] | None) -> tuple[float, float, float] | None:
+    """Devuelve (target_lat, target_lon, distance_m) proyectando en EPSG:32718."""
+    if not geom or not geom.get("type") or not geom.get("coordinates"):
+        return None
+
+    fwd, inv = _get_utm_transformers()
+    px, py = fwd.transform(float(lon), float(lat))
+    gtype = geom["type"]
+    coords = geom["coordinates"]
+
+    best_dist = float("inf")
+    best_xy: tuple[float, float] | None = None
+
+    def _check_pt(c: list[float]) -> None:
+        nonlocal best_dist, best_xy
+        x, y = fwd.transform(float(c[0]), float(c[1]))
+        d = math.hypot(px - x, py - y)
+        if d < best_dist:
+            best_dist = d
+            best_xy = (x, y)
+
+    def _check_ring_or_line(seq: list[list[float]]) -> None:
+        nonlocal best_dist, best_xy
+        if not seq:
+            return
+        if len(seq) == 1:
+            _check_pt(seq[0])
+            return
+        utm_pts = [fwd.transform(float(c[0]), float(c[1])) for c in seq]
+        for i in range(len(utm_pts) - 1):
+            ax, ay = utm_pts[i]
+            bx, by = utm_pts[i + 1]
+            qx, qy, d = _closest_point_on_segment_xy(px, py, ax, ay, bx, by)
+            if d < best_dist:
+                best_dist = d
+                best_xy = (qx, qy)
+
+    if gtype == "Point":
+        _check_pt(coords)
+    elif gtype == "MultiPoint":
+        for c in coords:
+            _check_pt(c)
+    elif gtype == "LineString":
+        _check_ring_or_line(coords)
+    elif gtype == "MultiLineString":
+        for line in coords:
+            _check_ring_or_line(line)
+    elif gtype == "Polygon":
+        for ring in coords:
+            _check_ring_or_line(ring)
+    elif gtype == "MultiPolygon":
+        for poly in coords:
+            for ring in poly:
+                _check_ring_or_line(ring)
+
+    if best_xy is None:
+        return None
+    tlon, tlat = inv.transform(best_xy[0], best_xy[1])
+    return round(float(tlat), 6), round(float(tlon), 6), round(float(best_dist), 1)
+
+
+def _ee_nearest_feature_info(ee, fc, pt, search_radius_m: int = 20000):
+    """Retorna un ee.Dictionary con el objeto más cercano (geometría + propiedades) o nulo."""
+    near = fc.filterBounds(pt.buffer(search_radius_m))
+
+    def _with_dist(f):
+        return f.set("_geobot_d", f.geometry().distance(pt, 10))
+
+    closest = ee.Feature(near.map(_with_dist).sort("_geobot_d").first())
+    return ee.Algorithms.If(
+        near.size().gt(0),
+        ee.Dictionary({"geom": closest.geometry(), "props": closest.toDictionary()}),
+        None,
+    )
+
+
+def _build_nearest_links(lat: float, lon: float, raw_nearest: dict[str, Any]) -> list[dict[str, Any]]:
+    links: list[dict[str, Any]] = []
+
+    # 1. Ruta vial más cercana (OSM)
+    via = raw_nearest.get("via")
+    if isinstance(via, dict) and via.get("geom"):
+        hit = _closest_point_on_geojson_geom(lat, lon, via["geom"])
+        if hit:
+            tlat, tlon, dist_m = hit
+            p = via.get("props") or {}
+            vname = str(p.get("name") or "").strip()
+            vref = str(p.get("ref") or "").strip()
+            vclass = str(p.get("fclass") or "vía").strip()
+            desc = vname or vref or f"Vía ({vclass})"
+            if vname and vref and vref not in vname:
+                desc = f"{vname} ({vref})"
+            links.append(
+                {
+                    "type": "vias",
+                    "label": "Ruta vial más cercana",
+                    "feature_name": desc,
+                    "from": [round(lat, 6), round(lon, 6)],
+                    "to": [tlat, tlon],
+                    "distance_m": dist_m,
+                    "color": "#ffb224",
+                }
+            )
+
+    # 2. Cuerpo de agua más cercano (el más próximo entre Ríos/Quebradas IGN y Lagunas ANA)
+    water_candidates: list[tuple[float, float, float, str]] = []
+    rio = raw_nearest.get("rio")
+    if isinstance(rio, dict) and rio.get("geom"):
+        hit = _closest_point_on_geojson_geom(lat, lon, rio["geom"])
+        if hit:
+            p = rio.get("props") or {}
+            rname = str(p.get("NOMBRE") or "").strip()
+            rasgo = str(p.get("RASGO_PRIN") or "Río/Quebrada").strip()
+            water_candidates.append((hit[2], hit[0], hit[1], rname or rasgo))
+    lag = raw_nearest.get("laguna")
+    if isinstance(lag, dict) and lag.get("geom"):
+        hit = _closest_point_on_geojson_geom(lat, lon, lag["geom"])
+        if hit:
+            p = lag.get("props") or {}
+            lname = str(p.get("NOMBREOFIC") or p.get("NOMBRECUER") or "Laguna ANA").strip()
+            water_candidates.append((hit[2], hit[0], hit[1], f"Laguna {lname}" if "laguna" not in lname.lower() else lname))
+
+    if water_candidates:
+        water_candidates.sort(key=lambda x: x[0])
+        dist_m, tlat, tlon, wname = water_candidates[0]
+        links.append(
+            {
+                "type": "agua",
+                "label": "Cuerpo de agua más cercano",
+                "feature_name": wname,
+                "from": [round(lat, 6), round(lon, 6)],
+                "to": [tlat, tlon],
+                "distance_m": dist_m,
+                "color": "#38bdf8",
+                "alert": "Alerta < 500 m (umbral MINAM)" if dist_m < 500 else None,
+            }
+        )
+
+    # 3. Centro poblado más cercano (INEI/IGN)
+    ccpp = raw_nearest.get("ccpp")
+    if isinstance(ccpp, dict) and ccpp.get("geom"):
+        hit = _closest_point_on_geojson_geom(lat, lon, ccpp["geom"])
+        if hit:
+            tlat, tlon, dist_m = hit
+            p = ccpp.get("props") or {}
+            cname = str(p.get("NOM_POBLAD") or "Centro poblado").strip()
+            cdist = str(p.get("DIST") or "").strip()
+            desc = f"{cname} ({cdist})" if cdist and cdist.lower() != cname.lower() else cname
+            links.append(
+                {
+                    "type": "ccpp",
+                    "label": "Centro poblado más cercano",
+                    "feature_name": desc,
+                    "from": [round(lat, 6), round(lon, 6)],
+                    "to": [tlat, tlon],
+                    "distance_m": dist_m,
+                    "color": "#d8ff33",
+                }
+            )
+
+    # 4. Botadero OEFA registrado más cercano (170 sitios)
+    oefa = raw_nearest.get("oefa")
+    if isinstance(oefa, dict) and oefa.get("geom"):
+        hit = _closest_point_on_geojson_geom(lat, lon, oefa["geom"])
+        if hit:
+            tlat, tlon, dist_m = hit
+            p = oefa.get("props") or {}
+            oname = str(p.get("NOMBRE") or "Botadero OEFA").strip()
+            links.append(
+                {
+                    "type": "oefa",
+                    "label": "Botadero OEFA más cercano",
+                    "feature_name": oname,
+                    "from": [round(lat, 6), round(lon, 6)],
+                    "to": [tlat, tlon],
+                    "distance_m": dist_m,
+                    "color": "#ff4da6",
+                }
+            )
+
+    return links
+
+
 def evaluate_point(lat: float, lon: float) -> dict[str, Any]:
     ok, err = init_ee()
     if not ok:
@@ -1494,6 +1713,10 @@ def evaluate_point(lat: float, lon: float) -> dict[str, Any]:
     proj_utm18s = ee.Projection("EPSG:32718")
     provincias = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["provincias"])
     botaderos = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["botaderos"])
+    vias = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["vias"])
+    ccpp = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["ccpp"])
+    rios = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["rios"])
+    lagunas = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["lagunas"])
 
     pt = ee.Geometry.Point([lon, lat])
     info = ee.Dictionary(
@@ -1513,6 +1736,11 @@ def evaluate_point(lat: float, lon: float) -> dict[str, Any]:
                 "Fuera de Áncash",
             ),
             "oefa_cerca": botaderos.filterBounds(pt.buffer(100)).size(),
+            "nearest_via": _ee_nearest_feature_info(ee, vias, pt, 20000),
+            "nearest_ccpp": _ee_nearest_feature_info(ee, ccpp, pt, 25000),
+            "nearest_rio": _ee_nearest_feature_info(ee, rios, pt, 20000),
+            "nearest_laguna": _ee_nearest_feature_info(ee, lagunas, pt, 25000),
+            "nearest_oefa": _ee_nearest_feature_info(ee, botaderos, pt, 40000),
         }
     ).getInfo()
 
@@ -1521,6 +1749,17 @@ def evaluate_point(lat: float, lon: float) -> dict[str, Any]:
     prov = info.get("prov") or "Fuera de Áncash"
     oefa_cerca = int(info.get("oefa_cerca") or 0)
     susc = vals.get("Susceptibilidad")
+    nearest_links = _build_nearest_links(
+        lat,
+        lon,
+        {
+            "via": info.get("nearest_via"),
+            "ccpp": info.get("nearest_ccpp"),
+            "rio": info.get("nearest_rio"),
+            "laguna": info.get("nearest_laguna"),
+            "oefa": info.get("nearest_oefa"),
+        },
+    )
 
     if susc is None:
         return {
@@ -1533,6 +1772,7 @@ def evaluate_point(lat: float, lon: float) -> dict[str, Any]:
             "lon": round(lon, 5),
             "utm_18s": {"east_m": round(float(utm[0])), "north_m": round(float(utm[1]))},
             "has_data": False,
+            "nearest_links": nearest_links,
             "message": "Sin datos del modelo en esta ubicación (punto fuera de Áncash o enmascarado).",
         }
 
@@ -1564,6 +1804,162 @@ def evaluate_point(lat: float, lon: float) -> dict[str, Any]:
         "uso_suelo_code": dw_code,
         "uso_suelo_label": NOMBRES_DW.get(dw_code, "Sin dato"),
         "variables": _round_vars(vals),
+        "nearest_links": nearest_links,
+    }
+
+
+def evaluate_area(
+    polygon: list[list[float]] | None = None,
+    lat: float | None = None,
+    lon: float | None = None,
+    radius_m: float | None = None,
+) -> dict[str, Any]:
+    """Evalúa un área seleccionada (polígono libre o círculo por radio) sobre el Asset de 30 m."""
+    ok, err = init_ee()
+    if not ok:
+        raise RuntimeError(f"GEE no disponible: {err}")
+    ee = _import_ee()
+
+    if polygon and len(polygon) >= 3:
+        ring = [[float(c[0]), float(c[1])] for c in polygon]
+        if ring[0] != ring[-1]:
+            ring.append(ring[0])
+        geom = ee.Geometry.Polygon([ring])
+        area_mode = "polygon"
+    elif lat is not None and lon is not None and radius_m is not None:
+        r_clamped = max(50.0, min(20000.0, float(radius_m)))
+        geom = ee.Geometry.Point([float(lon), float(lat)]).buffer(r_clamped)
+        area_mode = "radius"
+    else:
+        raise ValueError("Indica un polígono de >= 3 vértices o (lat, lon, radius_m).")
+
+    stack, mode, asset_id = get_active_stack_image()
+    proj_utm18s = ee.Projection("EPSG:32718")
+    provincias = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["provincias"])
+    botaderos = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["botaderos"])
+    vias = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["vias"])
+    ccpp = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["ccpp"])
+    rios = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["rios"])
+    lagunas = ee.FeatureCollection(ASSETS_PREFIX + ASSET_NAMES["lagunas"])
+
+    centroid = geom.centroid(1)
+    susc_band = stack.select("Susceptibilidad")
+    high_risk = susc_band.gte(0.6).rename("high_risk_frac")
+    stats_reducer = ee.Reducer.mean().combine(ee.Reducer.max(), sharedInputs=True).combine(
+        ee.Reducer.min(), sharedInputs=True
+    )
+
+    info = ee.Dictionary(
+        {
+            "area_m2": geom.area(1),
+            "centroid_wgs84": centroid.coordinates(),
+            "centroid_utm": centroid.transform(proj_utm18s, 1).coordinates(),
+            "prov": ee.Algorithms.If(
+                provincias.filterBounds(centroid).size().gt(0),
+                provincias.filterBounds(centroid).first().get("PROVINCIA"),
+                "Áncash (área seleccionada)",
+            ),
+            "susc_stats": susc_band.reduceRegion(
+                reducer=stats_reducer,
+                geometry=geom,
+                scale=30,
+                tileScale=8,
+                maxPixels=int(1e8),
+                bestEffort=True,
+            ),
+            "high_risk": high_risk.reduceRegion(
+                reducer=ee.Reducer.mean(),
+                geometry=geom,
+                scale=30,
+                tileScale=8,
+                maxPixels=int(1e8),
+                bestEffort=True,
+            ),
+            "vars_mean": stack.select(BANDAS_MODELO).reduceRegion(
+                reducer=ee.Reducer.mean(),
+                geometry=geom,
+                scale=30,
+                tileScale=8,
+                maxPixels=int(1e8),
+                bestEffort=True,
+            ),
+            "oefa_count": botaderos.filterBounds(geom).size(),
+            "nearest_via": _ee_nearest_feature_info(ee, vias, centroid, 20000),
+            "nearest_ccpp": _ee_nearest_feature_info(ee, ccpp, centroid, 25000),
+            "nearest_rio": _ee_nearest_feature_info(ee, rios, centroid, 20000),
+            "nearest_laguna": _ee_nearest_feature_info(ee, lagunas, centroid, 25000),
+            "nearest_oefa": _ee_nearest_feature_info(ee, botaderos, centroid, 40000),
+        }
+    ).getInfo()
+
+    c_wgs = info.get("centroid_wgs84") or [lon or -77.65, lat or -9.45]
+    c_lon, c_lat = float(c_wgs[0]), float(c_wgs[1])
+    c_utm = info.get("centroid_utm") or [0, 0]
+    area_m2 = float(info.get("area_m2") or 0.0)
+    susc_stats = info.get("susc_stats") or {}
+    mean_raw = susc_stats.get("Susceptibilidad_mean")
+
+    nearest_links = _build_nearest_links(
+        c_lat,
+        c_lon,
+        {
+            "via": info.get("nearest_via"),
+            "ccpp": info.get("nearest_ccpp"),
+            "rio": info.get("nearest_rio"),
+            "laguna": info.get("nearest_laguna"),
+            "oefa": info.get("nearest_oefa"),
+        },
+    )
+
+    if mean_raw is None:
+        return {
+            "query_type": "area",
+            "area_mode": area_mode,
+            "mode": mode,
+            "active_asset": asset_id,
+            "has_data": False,
+            "province": info.get("prov") or "Fuera de Áncash",
+            "lat": round(c_lat, 5),
+            "lon": round(c_lon, 5),
+            "utm_18s": {"east_m": round(float(c_utm[0])), "north_m": round(float(c_utm[1]))},
+            "area_ha": round(area_m2 / 10000.0, 2),
+            "area_km2": round(area_m2 / 1_000_000.0, 3),
+            "nearest_links": nearest_links,
+            "message": "El área seleccionada está fuera del departamento de Áncash o sin datos del modelo.",
+        }
+
+    mean_s = float(mean_raw)
+    max_s = float(susc_stats.get("Susceptibilidad_max") or mean_s)
+    min_s = float(susc_stats.get("Susceptibilidad_min") or mean_s)
+    high_frac = float((info.get("high_risk") or {}).get("high_risk_frac") or 0.0)
+    cat = _classify_category(mean_s)
+
+    return {
+        "query_type": "area",
+        "area_mode": area_mode,
+        "radius_m": round(float(radius_m)) if radius_m else None,
+        "mode": mode,
+        "active_asset": asset_id,
+        "has_data": True,
+        "province": info.get("prov") or "Áncash",
+        "lat": round(c_lat, 5),
+        "lon": round(c_lon, 5),
+        "utm_18s": {"east_m": round(float(c_utm[0])), "north_m": round(float(c_utm[1]))},
+        "area_ha": round(area_m2 / 10000.0, 2),
+        "area_km2": round(area_m2 / 1_000_000.0, 3),
+        "susceptibility": round(mean_s, 4),
+        "susceptibility_pct": round(mean_s * 100.0, 1),
+        "susceptibility_max_pct": round(max_s * 100.0, 1),
+        "susceptibility_min_pct": round(min_s * 100.0, 1),
+        "high_risk_area_pct": round(high_frac * 100.0, 1),
+        "prediction_binary": 1 if mean_s >= 0.5 else 0,
+        "prediction_label": f"Área evaluada ({round(area_m2 / 10000.0, 1)} ha) · Media {cat['level']}",
+        "risk_level": cat["level"],
+        "category_code": cat["code"],
+        "category_range": cat["range"],
+        "oefa_botaderos_count": int(info.get("oefa_count") or 0),
+        "variables": _round_vars(info.get("vars_mean") or {}),
+        "nearest_links": nearest_links,
     }
 
 
