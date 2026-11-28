@@ -130,6 +130,10 @@ def ask_geobot_chat(
         "model": DEFAULT_CHAT_MODEL,
         "input": user_msg,
         "system_instruction": sys_inst,
+        "generation_config": {
+            "thinking_level": "low",
+            "max_output_tokens": 550,
+        },
     }
     if previous_interaction_id:
         kwargs["previous_interaction_id"] = previous_interaction_id
