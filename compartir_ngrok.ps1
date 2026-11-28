@@ -24,6 +24,14 @@ if (-not $ngExe) {
     exit 1
 }
 
+# Cerrar cualquier túnel ngrok colgado de una sesión anterior (el plan gratis permite 1 túnel a la vez)
+$oldNgrok = Get-Process -Name ngrok -ErrorAction SilentlyContinue
+if ($oldNgrok) {
+    Write-Host "0) Cerrando sesión anterior de ngrok..." -ForegroundColor Yellow
+    $oldNgrok | Stop-Process -Force
+    Start-Sleep -Seconds 1
+}
+
 # Arrancar FastAPI unificado en puerto 8000 si no está ya escuchando
 $portBusy = Test-NetConnection -ComputerName 127.0.0.1 -Port 8000 -InformationLevel Quiet -WarningAction SilentlyContinue
 if (-not $portBusy) {
@@ -37,8 +45,8 @@ if (-not $portBusy) {
 if ($ngrokDomain) {
     Write-Host "2) Abriendo túnel ngrok en tu URL FIJA: https://$ngrokDomain" -ForegroundColor Cyan
     Write-Host "   Para apagar el enlace público, cierra esta ventana o pulsa Ctrl+C." -ForegroundColor DarkGray
-    & $ngExe http --url=$ngrokDomain 8000
+    & $ngExe http --url=$ngrokDomain http://127.0.0.1:8000
 } else {
     Write-Host "2) Aviso: NGROK_DOMAIN está vacío en .env (usando URL temporal hasta que pongas tu dominio fijo)." -ForegroundColor Yellow
-    & $ngExe http 8000
+    & $ngExe http http://127.0.0.1:8000
 }
