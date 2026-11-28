@@ -191,7 +191,11 @@ export interface GeobotEvalResult {
 async function reqJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}/geobot${path}`, {
     cache: "no-store",
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    headers: {
+      "Content-Type": "application/json",
+      "ngrok-skip-browser-warning": "true",
+      ...(init?.headers ?? {}),
+    },
     ...init,
   });
   const text = await res.text();

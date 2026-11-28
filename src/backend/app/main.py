@@ -33,7 +33,7 @@ CORS_ORIGINS = [
 ]
 CORS_ORIGIN_REGEX = (
     os.getenv("MCHANAQ_CORS_ORIGIN_REGEX", "").strip()
-    or r"^https://[a-z0-9-]+\.trycloudflare\.com$"
+    or r"^https://[a-z0-9-]+\.(trycloudflare\.com|ngrok-free\.app|ngrok-free\.dev|ngrok\.app)$"
 )
 
 TYPES = {"province", "hydro_unit"}
