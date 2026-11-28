@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+dist/
+src/frontend/dist/
+.vite/
+*.local
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Heavy intermediate GEE exports & raw local satellite folders
+data/intermediate/*
+!data/intermediate/.gitkeep
+data/reference/*
+!data/reference/.gitkeep
+MODIS/
+VIIRS/
+VIRS/
+.local_analytics_backup/
+*.tif
+*.tiff
+*.zip
+!data/processed/spread_outputs/*.zip
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

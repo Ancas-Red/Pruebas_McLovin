@@ -1,0 +1,181 @@
+"""Router FastAPI para GeoBot Áncash (/api/v1/geobot/*)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from src.gee import geobot_ancash_rf as gee_rf
+
+router = APIRouter(prefix="/api/v1/geobot", tags=["GeoBot Áncash"])
+
+ROOT = Path(__file__).resolve().parents[4]
+GEOBOT_DIR = ROOT / "data" / "processed" / "geobot"
+CACHE_PATH = GEOBOT_DIR / "model_cache.json"
+PROVINCIAS_GEOJSON = GEOBOT_DIR / "provincias_ancash.geojson"
+BOTADEROS_170_GEOJSON = GEOBOT_DIR / "botaderos_oefa_170.geojson"
+BOTADEROS_167_GEOJSON = GEOBOT_DIR / "botaderos_oefa_167.geojson"
+SAMPLES_GEOJSON = GEOBOT_DIR / "samples_partition.geojson"
+BLOCKS_GEOJSON = GEOBOT_DIR / "blocks_25km.geojson"
+
+_CACHE_MEM: dict[str, Any] | None = None
+_CACHE_MTIME: float = 0.0
+_GEO_MEM: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def _load_json_cached(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=f"{path.name} no encontrado.")
+    mtime = path.stat().st_mtime
+    hit = _GEO_MEM.get(path.name)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    _GEO_MEM[path.name] = (mtime, data)
+    return data
+
+
+def _load_model_cache() -> dict[str, Any]:
+    global _CACHE_MEM, _CACHE_MTIME
+    if not CACHE_PATH.exists():
+        raise HTTPException(
+            status_code=503,
+            detail="No se encontró data/processed/geobot/model_cache.json. Ejecuta --build-cache.",
+        )
+    mtime = CACHE_PATH.stat().st_mtime
+    if _CACHE_MEM is None or mtime != _CACHE_MTIME:
+        _CACHE_MEM = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+        _CACHE_MTIME = mtime
+    return _CACHE_MEM
+
+
+class EvaluateRequest(BaseModel):
+    lat: float | None = Field(default=None, ge=-20.0, le=5.0)
+    lon: float | None = Field(default=None, ge=-85.0, le=-65.0)
+    province: str | None = None
+
+
+@router.get("/status")
+def geobot_status():
+    cache = _load_model_cache() if CACHE_PATH.exists() else {}
+    ee_state = gee_rf.get_ee_status()
+    return {
+        **ee_state,
+        "cache_loaded": bool(cache),
+        "cache_source": cache.get("source"),
+        "trees_synced": bool(cache.get("trees_synced")),
+        "trees_available": len(cache.get("trees_raw") or []),
+        "samples_ready": SAMPLES_GEOJSON.exists(),
+        "blocks_ready": BLOCKS_GEOJSON.exists(),
+        "provinces": gee_rf.PROVINCIAS_ANCASH,
+    }
+
+
+@router.get("/metrics")
+def geobot_metrics():
+    cache = _load_model_cache()
+    return {k: v for k, v in cache.items() if k != "trees_raw"}
+
+
+@router.get("/trees/{tree_number}")
+def geobot_tree(tree_number: int):
+    if tree_number < 1 or tree_number > 100:
+        raise HTTPException(status_code=400, detail="tree_number debe estar entre 1 y 100.")
+    cache = _load_model_cache()
+    trees = cache.get("trees_raw") or []
+    if not trees:
+        return {
+            "tree_number": tree_number,
+            "trees_synced": False,
+            "total_trees": 0,
+            "limitations_note": cache.get("tree_limitations_note"),
+            "message": "Sincroniza el caché con --build-cache para inspeccionar los 100 árboles.",
+            "nodes": [],
+            "raw_text": "",
+        }
+    idx = tree_number - 1
+    if idx >= len(trees):
+        raise HTTPException(status_code=404, detail=f"Árbol #{tree_number} no encontrado en caché.")
+    parsed = gee_rf.parse_smile_tree(trees[idx], tree_number)
+    return {
+        "trees_synced": True,
+        "total_trees": len(trees),
+        "limitations_note": cache.get("tree_limitations_note"),
+        **parsed,
+    }
+
+
+@router.post("/sync-cache")
+def geobot_sync_cache():
+    try:
+        data = gee_rf.build_and_save_model_cache(CACHE_PATH, SAMPLES_GEOJSON, BLOCKS_GEOJSON)
+        return {
+            "status": "ok",
+            "trees_available": len(data.get("trees_raw") or []),
+            "roc_auc": data["metrics"]["roc_auc"],
+            "generated_at": data["generated_at"],
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@router.post("/export-asset")
+def geobot_export_asset():
+    try:
+        return gee_rf.start_asset_export()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@router.get("/geo/provinces")
+def geobot_provinces_geojson():
+    return _load_json_cached(PROVINCIAS_GEOJSON)
+
+
+@router.get("/geo/botaderos")
+def geobot_botaderos_geojson():
+    path = BOTADEROS_170_GEOJSON if BOTADEROS_170_GEOJSON.exists() else BOTADEROS_167_GEOJSON
+    return _load_json_cached(path)
+
+
+@router.get("/geo/blocks")
+def geobot_blocks_geojson():
+    if not BLOCKS_GEOJSON.exists() and PROVINCIAS_GEOJSON.exists():
+        gee_rf.generate_spatial_blocks_geojson(PROVINCIAS_GEOJSON, BLOCKS_GEOJSON, block_size_m=25000)
+    return _load_json_cached(BLOCKS_GEOJSON)
+
+
+@router.get("/geo/samples")
+def geobot_samples_geojson():
+    return _load_json_cached(SAMPLES_GEOJSON)
+
+
+@router.get("/tiles")
+def geobot_tiles(refresh: bool = False):
+    try:
+        return gee_rf.get_tile_layers(force_refresh=refresh)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@router.post("/evaluate")
+def geobot_evaluate(req: EvaluateRequest):
+    if req.province:
+        try:
+            return gee_rf.evaluate_province(req.province)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=str(exc))
+
+    if req.lat is not None and req.lon is not None:
+        try:
+            return gee_rf.evaluate_point(req.lat, req.lon)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=str(exc))
+
+    raise HTTPException(status_code=400, detail="Indica 'province' o el par ('lat', 'lon').")
