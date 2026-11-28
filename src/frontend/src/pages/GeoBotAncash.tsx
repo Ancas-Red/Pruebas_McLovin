@@ -1971,6 +1971,27 @@ export function GeoBotAncash() {
                   )}
                 </div>
               )}
+
+              {showDistances && (
+                <div className="gb-legend__dots">
+                  <span className="gb-legend__item">
+                    <i className="gb-dist-dash" style={{ color: "#ffb224" }} />
+                    Dist. ruta vial
+                  </span>
+                  <span className="gb-legend__item">
+                    <i className="gb-dist-dash" style={{ color: "#38bdf8" }} />
+                    Dist. agua
+                  </span>
+                  <span className="gb-legend__item">
+                    <i className="gb-dist-dash" style={{ color: "#d8ff33" }} />
+                    Dist. CCPP
+                  </span>
+                  <span className="gb-legend__item">
+                    <i className="gb-dist-dash" style={{ color: "#ff4da6" }} />
+                    Dist. OEFA
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
