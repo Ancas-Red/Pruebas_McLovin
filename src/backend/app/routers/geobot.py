@@ -10,7 +10,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from src.backend.app.services import gis_export
+from src.backend.app.services import gis_export, rf_analytics
 from src.gee import geobot_ancash_rf as gee_rf
 
 router = APIRouter(prefix="/api/v1/geobot", tags=["GeoBot Áncash"])
@@ -27,6 +27,7 @@ BOTADEROS_170_GEOJSON = GEOBOT_DIR / "botaderos_oefa_170.geojson"
 BOTADEROS_167_GEOJSON = GEOBOT_DIR / "botaderos_oefa_167.geojson"
 SAMPLES_GEOJSON = GEOBOT_DIR / "samples_partition.geojson"
 BLOCKS_GEOJSON = GEOBOT_DIR / "blocks_25km.geojson"
+SAMPLE_PREDS_JSON = GEOBOT_DIR / "sample_predictions.json"
 
 _CACHE_MEM: dict[str, Any] | None = None
 _CACHE_MTIME: float = 0.0
@@ -86,6 +87,23 @@ def geobot_status():
 def geobot_metrics():
     cache = _load_model_cache()
     return {k: v for k, v in cache.items() if k != "trees_raw"}
+
+
+@router.get("/variability")
+def geobot_variability(split: str = "all"):
+    """Campana de variabilidad y métricas de dispersión sobre las 340 muestras reales (0 EECU)."""
+    preds = _load_json_cached(SAMPLE_PREDS_JSON)
+    try:
+        return rf_analytics.compute_variability_stats(preds, split=split)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/tree-order")
+def geobot_tree_order():
+    """Orden real de decisión de las 17 variables en los 100 árboles del Random Forest (0 EECU)."""
+    cache = _load_model_cache()
+    return rf_analytics.compute_tree_decision_order(cache)
 
 
 @router.get("/trees/{tree_number}")

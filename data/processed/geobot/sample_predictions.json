@@ -1,0 +1,3408 @@
+{
+  "generated_at": "2026-11-28T13:49:25.388491+00:00",
+  "active_asset": "projects/geobot-ancash-2026/assets/GeoBot_Ancash_17Vars_Stack_30m_v170",
+  "mode": "precomputed_asset",
+  "count": 340,
+  "samples": [
+    {
+      "idx": 0,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_356",
+      "nombre": "Botadero Sector Killiwi",
+      "provincia": "Aija",
+      "susceptibility": 0.8989,
+      "susceptibility_pct": 89.89
+    },
+    {
+      "idx": 1,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_356",
+      "nombre": "Botadero Fundo Mishihueta",
+      "provincia": "Aija",
+      "susceptibility": 0.8614,
+      "susceptibility_pct": 86.14
+    },
+    {
+      "idx": 2,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Botadero Sector Aeropuerto",
+      "provincia": "Antonio Raymondi",
+      "susceptibility": 0.8758,
+      "susceptibility_pct": 87.58
+    },
+    {
+      "idx": 3,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "10_359",
+      "nombre": "Botadero Sector de Tinyarajra",
+      "provincia": "Antonio Raymondi",
+      "susceptibility": 0.8822,
+      "susceptibility_pct": 88.22
+    },
+    {
+      "idx": 4,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "10_359",
+      "nombre": "Botadero Sector Andasco",
+      "provincia": "Antonio Raymondi",
+      "susceptibility": 0.8297,
+      "susceptibility_pct": 82.97
+    },
+    {
+      "idx": 5,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "10_355",
+      "nombre": "Botadero San Miguel",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.6997,
+      "susceptibility_pct": 69.97
+    },
+    {
+      "idx": 6,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "10_355",
+      "nombre": "Botadero Tallenga",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.809,
+      "susceptibility_pct": 80.9
+    },
+    {
+      "idx": 7,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero Quebrada Ainas",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.7751,
+      "susceptibility_pct": 77.51
+    },
+    {
+      "idx": 8,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_356",
+      "nombre": "Botadero Sector Ventosilla",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.5937,
+      "susceptibility_pct": 59.37
+    },
+    {
+      "idx": 9,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "10_355",
+      "nombre": "Botadero de Winson",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.7689,
+      "susceptibility_pct": 76.89
+    },
+    {
+      "idx": 10,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero Sector de Alcupampa",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.911,
+      "susceptibility_pct": 91.1
+    },
+    {
+      "idx": 11,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero Sector Antichacra",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.8708,
+      "susceptibility_pct": 87.08
+    },
+    {
+      "idx": 12,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero Huacatac - Quincha Pata",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.8968,
+      "susceptibility_pct": 89.68
+    },
+    {
+      "idx": 13,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_359",
+      "nombre": "Botadero Sector Onque - Mare",
+      "provincia": "Carhuaz",
+      "susceptibility": 0.8731,
+      "susceptibility_pct": 87.31
+    },
+    {
+      "idx": 14,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "8_358",
+      "nombre": "Botadero Sector Chilca",
+      "provincia": "Carhuaz",
+      "susceptibility": 0.8793,
+      "susceptibility_pct": 87.93
+    },
+    {
+      "idx": 15,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "8_358",
+      "nombre": "Botadero Sector Allparumi",
+      "provincia": "Carhuaz",
+      "susceptibility": 0.8704,
+      "susceptibility_pct": 87.04
+    },
+    {
+      "idx": 16,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "8_358",
+      "nombre": "Botadero Sector Minaspucro",
+      "provincia": "Carhuaz",
+      "susceptibility": 0.7973,
+      "susceptibility_pct": 79.73
+    },
+    {
+      "idx": 17,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "8_358",
+      "nombre": "Botadero Sector Percashca",
+      "provincia": "Carhuaz",
+      "susceptibility": 0.6988,
+      "susceptibility_pct": 69.88
+    },
+    {
+      "idx": 18,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_359",
+      "nombre": "Botadero Sector de Margash",
+      "provincia": "Carhuaz",
+      "susceptibility": 0.895,
+      "susceptibility_pct": 89.5
+    },
+    {
+      "idx": 19,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "8_358",
+      "nombre": "Botadero Sector Yungar",
+      "provincia": "Carhuaz",
+      "susceptibility": 0.6503,
+      "susceptibility_pct": 65.03
+    },
+    {
+      "idx": 20,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_359",
+      "nombre": "Botadero Ampash",
+      "provincia": "Carlos Fermín Fitzcarrald",
+      "susceptibility": 0.8897,
+      "susceptibility_pct": 88.97
+    },
+    {
+      "idx": 21,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_361",
+      "nombre": "Botadero Quebrada Picha Jirca",
+      "provincia": "Corongo",
+      "susceptibility": 0.7621,
+      "susceptibility_pct": 76.21
+    },
+    {
+      "idx": 22,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_361",
+      "nombre": "Botadero Kushparinan",
+      "provincia": "Corongo",
+      "susceptibility": 0.7775,
+      "susceptibility_pct": 77.75
+    },
+    {
+      "idx": 23,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "7_357",
+      "nombre": "Botadero Sector Incun Punta",
+      "provincia": "Huaraz",
+      "susceptibility": 0.8138,
+      "susceptibility_pct": 81.38
+    },
+    {
+      "idx": 24,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_357",
+      "nombre": "Botadero Sector Cruz Punta",
+      "provincia": "Huaraz",
+      "susceptibility": 0.81,
+      "susceptibility_pct": 81.0
+    },
+    {
+      "idx": 25,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "8_358",
+      "nombre": "Botadero Shallash",
+      "provincia": "Huaraz",
+      "susceptibility": 0.8215,
+      "susceptibility_pct": 82.15
+    },
+    {
+      "idx": 26,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_358",
+      "nombre": "Botadero Pucyush",
+      "provincia": "Huari",
+      "susceptibility": 0.9067,
+      "susceptibility_pct": 90.67
+    },
+    {
+      "idx": 27,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "12_359",
+      "nombre": "Botadero Sector Progreso",
+      "provincia": "Huari",
+      "susceptibility": 0.8955,
+      "susceptibility_pct": 89.55
+    },
+    {
+      "idx": 28,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "12_359",
+      "nombre": "Botadero Tzacacruz",
+      "provincia": "Huari",
+      "susceptibility": 0.8916,
+      "susceptibility_pct": 89.16
+    },
+    {
+      "idx": 29,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_358",
+      "nombre": "Botadero Sector Molino Rag-Ra",
+      "provincia": "Huari",
+      "susceptibility": 0.8777,
+      "susceptibility_pct": 87.77
+    },
+    {
+      "idx": 30,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_358",
+      "nombre": "Botadero Huayllash",
+      "provincia": "Huari",
+      "susceptibility": 0.7484,
+      "susceptibility_pct": 74.84
+    },
+    {
+      "idx": 31,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_358",
+      "nombre": "Botadero Sector Ricodo",
+      "provincia": "Huari",
+      "susceptibility": 0.9128,
+      "susceptibility_pct": 91.28
+    },
+    {
+      "idx": 32,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_358",
+      "nombre": "Botadero Sector Pajarin",
+      "provincia": "Huari",
+      "susceptibility": 0.8057,
+      "susceptibility_pct": 80.57
+    },
+    {
+      "idx": 33,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Botadero Sector Araj",
+      "provincia": "Huari",
+      "susceptibility": 0.8981,
+      "susceptibility_pct": 89.81
+    },
+    {
+      "idx": 34,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_361",
+      "nombre": "Botadero Sector de Gribaltar",
+      "provincia": "Huaylas",
+      "susceptibility": 0.7508,
+      "susceptibility_pct": 75.08
+    },
+    {
+      "idx": 35,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_360",
+      "nombre": "Botadero Sector Matipuquio",
+      "provincia": "Huaylas",
+      "susceptibility": 0.9308,
+      "susceptibility_pct": 93.08
+    },
+    {
+      "idx": 36,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_360",
+      "nombre": "Botadero Sector Parpacoto",
+      "provincia": "Huaylas",
+      "susceptibility": 0.8691,
+      "susceptibility_pct": 86.91
+    },
+    {
+      "idx": 37,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_359",
+      "nombre": "Botadero Sector Catucancha",
+      "provincia": "Huaylas",
+      "susceptibility": 0.9127,
+      "susceptibility_pct": 91.27
+    },
+    {
+      "idx": 38,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_360",
+      "nombre": "Botadero Quebrada Pullao",
+      "provincia": "Mariscal Luzuriaga",
+      "susceptibility": 0.8692,
+      "susceptibility_pct": 86.92
+    },
+    {
+      "idx": 39,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_360",
+      "nombre": "Botadero Pampachacra",
+      "provincia": "Mariscal Luzuriaga",
+      "susceptibility": 0.8624,
+      "susceptibility_pct": 86.24
+    },
+    {
+      "idx": 40,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_360",
+      "nombre": "Botadero Machi",
+      "provincia": "Mariscal Luzuriaga",
+      "susceptibility": 0.6798,
+      "susceptibility_pct": 67.98
+    },
+    {
+      "idx": 41,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_360",
+      "nombre": "Botadero Pumpa",
+      "provincia": "Mariscal Luzuriaga",
+      "susceptibility": 0.6899,
+      "susceptibility_pct": 68.99
+    },
+    {
+      "idx": 42,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "9_360",
+      "nombre": "Botadero Huayraj",
+      "provincia": "Mariscal Luzuriaga",
+      "susceptibility": 0.3471,
+      "susceptibility_pct": 34.71
+    },
+    {
+      "idx": 43,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "9_360",
+      "nombre": "Botadero Sector Ruquiash Pampa",
+      "provincia": "Mariscal Luzuriaga",
+      "susceptibility": 0.9082,
+      "susceptibility_pct": 90.82
+    },
+    {
+      "idx": 44,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "9_360",
+      "nombre": "Botadero Pacosbamba",
+      "provincia": "Mariscal Luzuriaga",
+      "susceptibility": 0.9226,
+      "susceptibility_pct": 92.26
+    },
+    {
+      "idx": 45,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "9_360",
+      "nombre": "Botadero Sector Condorsenga",
+      "provincia": "Mariscal Luzuriaga",
+      "susceptibility": 0.877,
+      "susceptibility_pct": 87.7
+    },
+    {
+      "idx": 46,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_354",
+      "nombre": "Botadero Cardumpampa Peana - Sector Mirache",
+      "provincia": "Ocros",
+      "susceptibility": 0.8055,
+      "susceptibility_pct": 80.55
+    },
+    {
+      "idx": 47,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero de Hualturajra",
+      "provincia": "Ocros",
+      "susceptibility": 0.8876,
+      "susceptibility_pct": 88.76
+    },
+    {
+      "idx": 48,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero de Arenacoto",
+      "provincia": "Ocros",
+      "susceptibility": 0.8643,
+      "susceptibility_pct": 86.43
+    },
+    {
+      "idx": 49,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero Aucallei (Aucallay)",
+      "provincia": "Ocros",
+      "susceptibility": 0.8295,
+      "susceptibility_pct": 82.95
+    },
+    {
+      "idx": 50,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_354",
+      "nombre": "Botadero Sector Allpamanca",
+      "provincia": "Ocros",
+      "susceptibility": 0.2419,
+      "susceptibility_pct": 24.19
+    },
+    {
+      "idx": 51,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_353",
+      "nombre": "Botadero de Pushpushjuran",
+      "provincia": "Ocros",
+      "susceptibility": 0.8205,
+      "susceptibility_pct": 82.05
+    },
+    {
+      "idx": 52,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "6_363",
+      "nombre": "Botadero Las Panisaras",
+      "provincia": "Pallasca",
+      "susceptibility": 0.7568,
+      "susceptibility_pct": 75.68
+    },
+    {
+      "idx": 53,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "7_363",
+      "nombre": "Botadero Sector Cumbal",
+      "provincia": "Pallasca",
+      "susceptibility": 0.8011,
+      "susceptibility_pct": 80.11
+    },
+    {
+      "idx": 54,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_361",
+      "nombre": "Botadero Sector Chacpa",
+      "provincia": "Pomabamba",
+      "susceptibility": 0.8879,
+      "susceptibility_pct": 88.79
+    },
+    {
+      "idx": 55,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_361",
+      "nombre": "Botadero Mayracucho",
+      "provincia": "Pomabamba",
+      "susceptibility": 0.5089,
+      "susceptibility_pct": 50.89
+    },
+    {
+      "idx": 56,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_356",
+      "nombre": "Botadero de Aquirma",
+      "provincia": "Recuay",
+      "susceptibility": 0.8659,
+      "susceptibility_pct": 86.59
+    },
+    {
+      "idx": 57,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_355",
+      "nombre": "Botadero Chinchiguas",
+      "provincia": "Recuay",
+      "susceptibility": 0.8188,
+      "susceptibility_pct": 81.88
+    },
+    {
+      "idx": 58,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_355",
+      "nombre": "Botadero Sector del Cementerio - Hualla",
+      "provincia": "Recuay",
+      "susceptibility": 0.8836,
+      "susceptibility_pct": 88.36
+    },
+    {
+      "idx": 59,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_362",
+      "nombre": "Botadero Quebrada Viscerro Yacu",
+      "provincia": "Sihuas",
+      "susceptibility": 0.8272,
+      "susceptibility_pct": 82.72
+    },
+    {
+      "idx": 60,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_361",
+      "nombre": "Botadero Maraybamba Abajo",
+      "provincia": "Sihuas",
+      "susceptibility": 0.7547,
+      "susceptibility_pct": 75.47
+    },
+    {
+      "idx": 61,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_361",
+      "nombre": "Botadero Puca Rumi",
+      "provincia": "Sihuas",
+      "susceptibility": 0.8221,
+      "susceptibility_pct": 82.21
+    },
+    {
+      "idx": 62,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_359",
+      "nombre": "Botadero Huellac",
+      "provincia": "Yungay",
+      "susceptibility": 0.5771,
+      "susceptibility_pct": 57.71
+    },
+    {
+      "idx": 63,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_359",
+      "nombre": "Botadero Sector Tinco",
+      "provincia": "Yungay",
+      "susceptibility": 0.6768,
+      "susceptibility_pct": 67.68
+    },
+    {
+      "idx": 64,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_359",
+      "nombre": "Botadero Sector Monte Bello",
+      "provincia": "Yungay",
+      "susceptibility": 0.9044,
+      "susceptibility_pct": 90.44
+    },
+    {
+      "idx": 65,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_359",
+      "nombre": "Botadero Sector Arshuachanan",
+      "provincia": "Yungay",
+      "susceptibility": 0.8446,
+      "susceptibility_pct": 84.46
+    },
+    {
+      "idx": 66,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_359",
+      "nombre": "Botadero de Tarash Uran",
+      "provincia": "Yungay",
+      "susceptibility": 0.5653,
+      "susceptibility_pct": 56.53
+    },
+    {
+      "idx": 67,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "6_358",
+      "nombre": "Botadero Huanchuy",
+      "provincia": "Casma",
+      "susceptibility": 0.5709,
+      "susceptibility_pct": 57.09
+    },
+    {
+      "idx": 68,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Botadero Los Lloques",
+      "provincia": "Corongo",
+      "susceptibility": 0.7024,
+      "susceptibility_pct": 70.24
+    },
+    {
+      "idx": 69,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Botadero Sector Pilancon",
+      "provincia": "Corongo",
+      "susceptibility": 0.6672,
+      "susceptibility_pct": 66.72
+    },
+    {
+      "idx": 70,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "6_363",
+      "nombre": "Botadero La Playa",
+      "provincia": "Pallasca",
+      "susceptibility": 0.7424,
+      "susceptibility_pct": 74.24
+    },
+    {
+      "idx": 71,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "6_362",
+      "nombre": "Botadero Calaballe",
+      "provincia": "Pallasca",
+      "susceptibility": 0.6573,
+      "susceptibility_pct": 65.73
+    },
+    {
+      "idx": 72,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Botadero El Mirador",
+      "provincia": "Santa",
+      "susceptibility": 0.739,
+      "susceptibility_pct": 73.9
+    },
+    {
+      "idx": 73,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "4_359",
+      "nombre": "Botadero Pampa la Carbonera",
+      "provincia": "Santa",
+      "susceptibility": 0.6502,
+      "susceptibility_pct": 65.02
+    },
+    {
+      "idx": 74,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_356",
+      "nombre": "Botadero Mariash",
+      "provincia": "Aija",
+      "susceptibility": 0.8497,
+      "susceptibility_pct": 84.97
+    },
+    {
+      "idx": 75,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_354",
+      "nombre": "Botadero Sector Callun",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.5316,
+      "susceptibility_pct": 53.16
+    },
+    {
+      "idx": 76,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_356",
+      "nombre": "Botadero Sector de Ucrucacha",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.7462,
+      "susceptibility_pct": 74.62
+    },
+    {
+      "idx": 77,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "9_360",
+      "nombre": "Botadero Sector San José de Chacuascancha",
+      "provincia": "Carlos Fermín Fitzcarrald",
+      "susceptibility": 0.8765,
+      "susceptibility_pct": 87.65
+    },
+    {
+      "idx": 78,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "7_357",
+      "nombre": "Botadero Cementerio",
+      "provincia": "Huaraz",
+      "susceptibility": 0.6838,
+      "susceptibility_pct": 68.38
+    },
+    {
+      "idx": 79,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_357",
+      "nombre": "Botadero Sector Carhuash Jirca",
+      "provincia": "Huaraz",
+      "susceptibility": 0.8696,
+      "susceptibility_pct": 86.96
+    },
+    {
+      "idx": 80,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "8_358",
+      "nombre": "Botadero Sector Punku",
+      "provincia": "Huaraz",
+      "susceptibility": 0.8917,
+      "susceptibility_pct": 89.17
+    },
+    {
+      "idx": 81,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_357",
+      "nombre": "Botadero de Canrey Grande",
+      "provincia": "Huaraz",
+      "susceptibility": 0.5851,
+      "susceptibility_pct": 58.51
+    },
+    {
+      "idx": 82,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Botadero de Huaroyapampa",
+      "provincia": "Huari",
+      "susceptibility": 0.9033,
+      "susceptibility_pct": 90.33
+    },
+    {
+      "idx": 83,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_357",
+      "nombre": "Botadero Complejo Arqueológico de Agush / Sector Vilcabamba",
+      "provincia": "Huari",
+      "susceptibility": 0.9358,
+      "susceptibility_pct": 93.58
+    },
+    {
+      "idx": 84,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_357",
+      "nombre": "Botadero Centro Ecológico Shanpon",
+      "provincia": "Huari",
+      "susceptibility": 0.5986,
+      "susceptibility_pct": 59.86
+    },
+    {
+      "idx": 85,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_358",
+      "nombre": "Botadero De Huantar",
+      "provincia": "Huari",
+      "susceptibility": 0.9425,
+      "susceptibility_pct": 94.25
+    },
+    {
+      "idx": 86,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_358",
+      "nombre": "Botadero Centro Ecológico Huanchac",
+      "provincia": "Huari",
+      "susceptibility": 0.9264,
+      "susceptibility_pct": 92.64
+    },
+    {
+      "idx": 87,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Botadero de Rontoy",
+      "provincia": "Huari",
+      "susceptibility": 0.9067,
+      "susceptibility_pct": 90.67
+    },
+    {
+      "idx": 88,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_357",
+      "nombre": "Botadero Sector Chuchusmina",
+      "provincia": "Huari",
+      "susceptibility": 0.7683,
+      "susceptibility_pct": 76.83
+    },
+    {
+      "idx": 89,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_360",
+      "nombre": "Botadero Sector de Cullashpunru",
+      "provincia": "Huaylas",
+      "susceptibility": 0.8161,
+      "susceptibility_pct": 81.61
+    },
+    {
+      "idx": 90,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_360",
+      "nombre": "Botadero de Curcuy",
+      "provincia": "Huaylas",
+      "susceptibility": 0.8831,
+      "susceptibility_pct": 88.31
+    },
+    {
+      "idx": 91,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "6_359",
+      "nombre": "Botadero Sector China Pamparanan",
+      "provincia": "Huaylas",
+      "susceptibility": 0.7041,
+      "susceptibility_pct": 70.41
+    },
+    {
+      "idx": 92,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_360",
+      "nombre": "Botadero Sector de Mirasanta",
+      "provincia": "Huaylas",
+      "susceptibility": 0.9338,
+      "susceptibility_pct": 93.38
+    },
+    {
+      "idx": 93,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "7_363",
+      "nombre": "Botadero Sector Chaupirca",
+      "provincia": "Pallasca",
+      "susceptibility": 0.8152,
+      "susceptibility_pct": 81.52
+    },
+    {
+      "idx": 94,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "6_363",
+      "nombre": "Botadero Allicama",
+      "provincia": "Pallasca",
+      "susceptibility": 0.8945,
+      "susceptibility_pct": 89.45
+    },
+    {
+      "idx": 95,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "7_363",
+      "nombre": "Botadero Combaque",
+      "provincia": "Pallasca",
+      "susceptibility": 0.8392,
+      "susceptibility_pct": 83.92
+    },
+    {
+      "idx": 96,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_361",
+      "nombre": "Botadero Sector de Rupey Rajra",
+      "provincia": "Pomabamba",
+      "susceptibility": 0.9084,
+      "susceptibility_pct": 90.84
+    },
+    {
+      "idx": 97,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Botadero Paltachacra",
+      "provincia": "Recuay",
+      "susceptibility": 0.9335,
+      "susceptibility_pct": 93.35
+    },
+    {
+      "idx": 98,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Botadero Sector Carachuco",
+      "provincia": "Recuay",
+      "susceptibility": 0.8143,
+      "susceptibility_pct": 81.43
+    },
+    {
+      "idx": 99,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Botadero Sector de Sillacaca",
+      "provincia": "Recuay",
+      "susceptibility": 0.6797,
+      "susceptibility_pct": 67.97
+    },
+    {
+      "idx": 100,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Botadero Quebrada Shallalla",
+      "provincia": "Recuay",
+      "susceptibility": 0.8656,
+      "susceptibility_pct": 86.56
+    },
+    {
+      "idx": 101,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_356",
+      "nombre": "Botadero Centro Ecológico Chuyan",
+      "provincia": "Recuay",
+      "susceptibility": 0.8187,
+      "susceptibility_pct": 81.87
+    },
+    {
+      "idx": 102,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_362",
+      "nombre": "Botadero Sector Huanchi",
+      "provincia": "Sihuas",
+      "susceptibility": 0.9081,
+      "susceptibility_pct": 90.81
+    },
+    {
+      "idx": 103,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "9_360",
+      "nombre": "Botadero Sector de Cochaucro",
+      "provincia": "Yungay",
+      "susceptibility": 0.8254,
+      "susceptibility_pct": 82.54
+    },
+    {
+      "idx": 104,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_359",
+      "nombre": "Botadero Collcapampa",
+      "provincia": "Yungay",
+      "susceptibility": 0.887,
+      "susceptibility_pct": 88.7
+    },
+    {
+      "idx": 105,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "6_358",
+      "nombre": "Botadero Iquichalcan",
+      "provincia": "Casma",
+      "susceptibility": 0.3232,
+      "susceptibility_pct": 32.32
+    },
+    {
+      "idx": 106,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "6_358",
+      "nombre": "Botadero Sector Huantaruran",
+      "provincia": "Yungay",
+      "susceptibility": 0.7512,
+      "susceptibility_pct": 75.12
+    },
+    {
+      "idx": 107,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_356",
+      "nombre": "Botadero Sector Shapallu",
+      "provincia": "Aija",
+      "susceptibility": 0.7361,
+      "susceptibility_pct": 73.61
+    },
+    {
+      "idx": 108,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Botadero Quebrada Pasamaito",
+      "provincia": "Antonio Raymondi",
+      "susceptibility": 0.8397,
+      "susceptibility_pct": 83.97
+    },
+    {
+      "idx": 109,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Botadero Quebrada Mojonrumi-Arashpaña",
+      "provincia": "Antonio Raymondi",
+      "susceptibility": 0.7629,
+      "susceptibility_pct": 76.29
+    },
+    {
+      "idx": 110,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "10_359",
+      "nombre": "Botadero Quebrada Canlla",
+      "provincia": "Antonio Raymondi",
+      "susceptibility": 0.9001,
+      "susceptibility_pct": 90.01
+    },
+    {
+      "idx": 111,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero Sector Sango Frio – El Remate",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.833,
+      "susceptibility_pct": 83.3
+    },
+    {
+      "idx": 112,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_355",
+      "nombre": "Botadero Quebrada Huinchus",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.8035,
+      "susceptibility_pct": 80.35
+    },
+    {
+      "idx": 113,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_354",
+      "nombre": "Botadero Quebrada de Cruzpata",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.7401,
+      "susceptibility_pct": 74.01
+    },
+    {
+      "idx": 114,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero Sector Campo Santo",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.9324,
+      "susceptibility_pct": 93.24
+    },
+    {
+      "idx": 115,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_360",
+      "nombre": "Botadero Quebrada Ichic Catcash",
+      "provincia": "Carlos Fermín Fitzcarrald",
+      "susceptibility": 0.82,
+      "susceptibility_pct": 82.0
+    },
+    {
+      "idx": 116,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_362",
+      "nombre": "Botadero Llacllacan",
+      "provincia": "Corongo",
+      "susceptibility": 0.6319,
+      "susceptibility_pct": 63.19
+    },
+    {
+      "idx": 117,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_361",
+      "nombre": "Botadero Quebrada Huampish",
+      "provincia": "Corongo",
+      "susceptibility": 0.4642,
+      "susceptibility_pct": 46.42
+    },
+    {
+      "idx": 118,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "7_357",
+      "nombre": "Botadero Municipal",
+      "provincia": "Huaraz",
+      "susceptibility": 0.808,
+      "susceptibility_pct": 80.8
+    },
+    {
+      "idx": 119,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_356",
+      "nombre": "Botadero Santa Cruz",
+      "provincia": "Huaraz",
+      "susceptibility": 0.9186,
+      "susceptibility_pct": 91.86
+    },
+    {
+      "idx": 120,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "7_357",
+      "nombre": "Botadero Sector Jama",
+      "provincia": "Huaraz",
+      "susceptibility": 0.6332,
+      "susceptibility_pct": 63.32
+    },
+    {
+      "idx": 121,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_358",
+      "nombre": "Botadero Quebrada Alkuragra",
+      "provincia": "Huari",
+      "susceptibility": 0.8824,
+      "susceptibility_pct": 88.24
+    },
+    {
+      "idx": 122,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_358",
+      "nombre": "Botadero Sector Gargahuain",
+      "provincia": "Huari",
+      "susceptibility": 0.6855,
+      "susceptibility_pct": 68.55
+    },
+    {
+      "idx": 123,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "12_359",
+      "nombre": "Botadero Quebrada Tranca",
+      "provincia": "Huari",
+      "susceptibility": 0.8281,
+      "susceptibility_pct": 82.81
+    },
+    {
+      "idx": 124,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_358",
+      "nombre": "Botadero Quebrada Mitscka",
+      "provincia": "Huari",
+      "susceptibility": 0.9019,
+      "susceptibility_pct": 90.19
+    },
+    {
+      "idx": 125,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_359",
+      "nombre": "Botadero Yanaco",
+      "provincia": "Huaylas",
+      "susceptibility": 0.8707,
+      "susceptibility_pct": 87.07
+    },
+    {
+      "idx": 126,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_361",
+      "nombre": "Botadero Sector Quihuay",
+      "provincia": "Huaylas",
+      "susceptibility": 0.8202,
+      "susceptibility_pct": 82.02
+    },
+    {
+      "idx": 127,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_361",
+      "nombre": "Botadero Barrio Rayan",
+      "provincia": "Mariscal Luzuriaga",
+      "susceptibility": 0.8792,
+      "susceptibility_pct": 87.92
+    },
+    {
+      "idx": 128,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_353",
+      "nombre": "Botadero Sector Callacocha",
+      "provincia": "Ocros",
+      "susceptibility": 0.8166,
+      "susceptibility_pct": 81.66
+    },
+    {
+      "idx": 129,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "10_353",
+      "nombre": "Botadero Quebrada Minaspunta",
+      "provincia": "Ocros",
+      "susceptibility": 0.5882,
+      "susceptibility_pct": 58.82
+    },
+    {
+      "idx": 130,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_353",
+      "nombre": "Botadero Quebrada Cabrillas",
+      "provincia": "Ocros",
+      "susceptibility": 0.7683,
+      "susceptibility_pct": 76.83
+    },
+    {
+      "idx": 131,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_353",
+      "nombre": "Botadero Sector Ayar",
+      "provincia": "Ocros",
+      "susceptibility": 0.8723,
+      "susceptibility_pct": 87.23
+    },
+    {
+      "idx": 132,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Botadero Sector Pucacruz",
+      "provincia": "Recuay",
+      "susceptibility": 0.906,
+      "susceptibility_pct": 90.6
+    },
+    {
+      "idx": 133,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_363",
+      "nombre": "Botadero Quebrada Los Ojitos",
+      "provincia": "Sihuas",
+      "susceptibility": 0.9003,
+      "susceptibility_pct": 90.03
+    },
+    {
+      "idx": 134,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_362",
+      "nombre": "Botadero Sector Shecshe",
+      "provincia": "Sihuas",
+      "susceptibility": 0.8905,
+      "susceptibility_pct": 89.05
+    },
+    {
+      "idx": 135,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_362",
+      "nombre": "Botadero Quebrada Zenga",
+      "provincia": "Sihuas",
+      "susceptibility": 0.5689,
+      "susceptibility_pct": 56.89
+    },
+    {
+      "idx": 136,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_361",
+      "nombre": "Botadero Sector Estrellapampa",
+      "provincia": "Sihuas",
+      "susceptibility": 0.6788,
+      "susceptibility_pct": 67.88
+    },
+    {
+      "idx": 137,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "6_358",
+      "nombre": "Botadero Pampa Colorada",
+      "provincia": "Casma",
+      "susceptibility": 0.6164,
+      "susceptibility_pct": 61.64
+    },
+    {
+      "idx": 138,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "5_357",
+      "nombre": "Botadero Antival",
+      "provincia": "Casma",
+      "susceptibility": 0.3965,
+      "susceptibility_pct": 39.65
+    },
+    {
+      "idx": 139,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "5_358",
+      "nombre": "Botadero de óvalo Playa Tortuga",
+      "provincia": "Casma",
+      "susceptibility": 0.3507,
+      "susceptibility_pct": 35.07
+    },
+    {
+      "idx": 140,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "5_357",
+      "nombre": "Botadero La Carbonera",
+      "provincia": "Casma",
+      "susceptibility": 0.3381,
+      "susceptibility_pct": 33.81
+    },
+    {
+      "idx": 141,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "5_356",
+      "nombre": "Botadero S/N",
+      "provincia": "Huarmey",
+      "susceptibility": 0.4503,
+      "susceptibility_pct": 45.03
+    },
+    {
+      "idx": 142,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "6_362",
+      "nombre": "Botadero Huacoloma - Manantial Amarillo",
+      "provincia": "Pallasca",
+      "susceptibility": 0.725,
+      "susceptibility_pct": 72.5
+    },
+    {
+      "idx": 143,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "6_362",
+      "nombre": "Botadero Ticahuas",
+      "provincia": "Pallasca",
+      "susceptibility": 0.6735,
+      "susceptibility_pct": 67.35
+    },
+    {
+      "idx": 144,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "5_359",
+      "nombre": "Botadero Solivin",
+      "provincia": "Santa",
+      "susceptibility": 0.7862,
+      "susceptibility_pct": 78.62
+    },
+    {
+      "idx": 145,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Botadero Jancush",
+      "provincia": "Antonio Raymondi",
+      "susceptibility": 0.9278,
+      "susceptibility_pct": 92.78
+    },
+    {
+      "idx": 146,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_359",
+      "nombre": "Botadero Sector Tacshacuna",
+      "provincia": "Asunción",
+      "susceptibility": 0.9025,
+      "susceptibility_pct": 90.25
+    },
+    {
+      "idx": 147,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "10_355",
+      "nombre": "Botadero Upayacu",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.5579,
+      "susceptibility_pct": 55.79
+    },
+    {
+      "idx": 148,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero Ahusana",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.3284,
+      "susceptibility_pct": 32.84
+    },
+    {
+      "idx": 149,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "9_361",
+      "nombre": "Botadero Kircabamba",
+      "provincia": "Pomabamba",
+      "susceptibility": 0.7976,
+      "susceptibility_pct": 79.76
+    },
+    {
+      "idx": 150,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_362",
+      "nombre": "Botadero Sector Sogoranra",
+      "provincia": "Sihuas",
+      "susceptibility": 0.8775,
+      "susceptibility_pct": 87.75
+    },
+    {
+      "idx": 151,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "6_357",
+      "nombre": "Botadero Cruz Punta",
+      "provincia": "Casma",
+      "susceptibility": 0.6031,
+      "susceptibility_pct": 60.31
+    },
+    {
+      "idx": 152,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "6_360",
+      "nombre": "Botadero Sector Pisin Alto",
+      "provincia": "Santa",
+      "susceptibility": 0.8292,
+      "susceptibility_pct": 82.92
+    },
+    {
+      "idx": 153,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "4_359",
+      "nombre": "Botadero Municipal – Coishco",
+      "provincia": "Santa",
+      "susceptibility": 0.7711,
+      "susceptibility_pct": 77.11
+    },
+    {
+      "idx": 154,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "4_360",
+      "nombre": "Botadero Huamanchacate",
+      "provincia": "Santa",
+      "susceptibility": 0.7456,
+      "susceptibility_pct": 74.56
+    },
+    {
+      "idx": 155,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_356",
+      "nombre": "Botadero Canchinchan",
+      "provincia": "Aija",
+      "susceptibility": 0.9237,
+      "susceptibility_pct": 92.37
+    },
+    {
+      "idx": 156,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_356",
+      "nombre": "Botadero Allhuill",
+      "provincia": "Huarmey",
+      "susceptibility": 0.666,
+      "susceptibility_pct": 66.6
+    },
+    {
+      "idx": 157,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero Sector Ashaujirca",
+      "provincia": "Ocros",
+      "susceptibility": 0.8944,
+      "susceptibility_pct": 89.44
+    },
+    {
+      "idx": 158,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_362",
+      "nombre": "Botadero Sector Auyubamba",
+      "provincia": "Sihuas",
+      "susceptibility": 0.8667,
+      "susceptibility_pct": 86.67
+    },
+    {
+      "idx": 159,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Botadero Sector Pukarrumi",
+      "provincia": "Bolognesi",
+      "susceptibility": 0.8845,
+      "susceptibility_pct": 88.45
+    },
+    {
+      "idx": 160,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_362",
+      "nombre": "Botadero Sector Cruzirca",
+      "provincia": "Corongo",
+      "susceptibility": 0.8906,
+      "susceptibility_pct": 89.06
+    },
+    {
+      "idx": 161,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "7_362",
+      "nombre": "Botadero Quebrada Huayaracra",
+      "provincia": "Corongo",
+      "susceptibility": 0.7468,
+      "susceptibility_pct": 74.68
+    },
+    {
+      "idx": 162,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Botadero Trintis",
+      "provincia": "Corongo",
+      "susceptibility": 0.8968,
+      "susceptibility_pct": 89.68
+    },
+    {
+      "idx": 163,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "11_358",
+      "nombre": "Botadero de Sector Pagarin",
+      "provincia": "Huari",
+      "susceptibility": 0.9171,
+      "susceptibility_pct": 91.71
+    },
+    {
+      "idx": 164,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Botadero Yanque",
+      "provincia": "Huarmey",
+      "susceptibility": 0.8557,
+      "susceptibility_pct": 85.57
+    },
+    {
+      "idx": 165,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "8_356",
+      "nombre": "Botadero El Chorro",
+      "provincia": "Huarmey",
+      "susceptibility": 0.8981,
+      "susceptibility_pct": 89.81
+    },
+    {
+      "idx": 166,
+      "clase": 1,
+      "particion": "test",
+      "bloque_id": "7_363",
+      "nombre": "Botadero Cabiña",
+      "provincia": "Pallasca",
+      "susceptibility": 0.6926,
+      "susceptibility_pct": 69.26
+    },
+    {
+      "idx": 167,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "6_359",
+      "nombre": "Botadero Asentamiento Humano Nuevo Moro",
+      "provincia": "Santa",
+      "susceptibility": 0.6896,
+      "susceptibility_pct": 68.96
+    },
+    {
+      "idx": 168,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "4_358",
+      "nombre": "Botadero La Boquita",
+      "provincia": "Santa",
+      "susceptibility": 0.7501,
+      "susceptibility_pct": 75.01
+    },
+    {
+      "idx": 169,
+      "clase": 1,
+      "particion": "train",
+      "bloque_id": "6_355",
+      "nombre": "Botadero Municipal de Huarmey",
+      "provincia": "Huarmey",
+      "susceptibility": 0.6227,
+      "susceptibility_pct": 62.27
+    },
+    {
+      "idx": 170,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2583,
+      "susceptibility_pct": 25.83
+    },
+    {
+      "idx": 171,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0873,
+      "susceptibility_pct": 8.73
+    },
+    {
+      "idx": 172,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.5761,
+      "susceptibility_pct": 57.61
+    },
+    {
+      "idx": 173,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1216,
+      "susceptibility_pct": 12.16
+    },
+    {
+      "idx": 174,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.089,
+      "susceptibility_pct": 8.9
+    },
+    {
+      "idx": 175,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_354",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.262,
+      "susceptibility_pct": 26.2
+    },
+    {
+      "idx": 176,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1849,
+      "susceptibility_pct": 18.49
+    },
+    {
+      "idx": 177,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0509,
+      "susceptibility_pct": 5.09
+    },
+    {
+      "idx": 178,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "10_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0747,
+      "susceptibility_pct": 7.47
+    },
+    {
+      "idx": 179,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0502,
+      "susceptibility_pct": 5.02
+    },
+    {
+      "idx": 180,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.6212,
+      "susceptibility_pct": 62.12
+    },
+    {
+      "idx": 181,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0857,
+      "susceptibility_pct": 8.57
+    },
+    {
+      "idx": 182,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0778,
+      "susceptibility_pct": 7.78
+    },
+    {
+      "idx": 183,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_363",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2929,
+      "susceptibility_pct": 29.29
+    },
+    {
+      "idx": 184,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_353",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0554,
+      "susceptibility_pct": 5.54
+    },
+    {
+      "idx": 185,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1409,
+      "susceptibility_pct": 14.09
+    },
+    {
+      "idx": 186,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0695,
+      "susceptibility_pct": 6.95
+    },
+    {
+      "idx": 187,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "10_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0711,
+      "susceptibility_pct": 7.11
+    },
+    {
+      "idx": 188,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0579,
+      "susceptibility_pct": 5.79
+    },
+    {
+      "idx": 189,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0967,
+      "susceptibility_pct": 9.67
+    },
+    {
+      "idx": 190,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_354",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0787,
+      "susceptibility_pct": 7.87
+    },
+    {
+      "idx": 191,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0541,
+      "susceptibility_pct": 5.41
+    },
+    {
+      "idx": 192,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "11_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0706,
+      "susceptibility_pct": 7.06
+    },
+    {
+      "idx": 193,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0931,
+      "susceptibility_pct": 9.31
+    },
+    {
+      "idx": 194,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2207,
+      "susceptibility_pct": 22.07
+    },
+    {
+      "idx": 195,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1207,
+      "susceptibility_pct": 12.07
+    },
+    {
+      "idx": 196,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_354",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.6155,
+      "susceptibility_pct": 61.55
+    },
+    {
+      "idx": 197,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_354",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3995,
+      "susceptibility_pct": 39.95
+    },
+    {
+      "idx": 198,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3082,
+      "susceptibility_pct": 30.82
+    },
+    {
+      "idx": 199,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0501,
+      "susceptibility_pct": 5.01
+    },
+    {
+      "idx": 200,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0847,
+      "susceptibility_pct": 8.47
+    },
+    {
+      "idx": 201,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1175,
+      "susceptibility_pct": 11.75
+    },
+    {
+      "idx": 202,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_354",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1189,
+      "susceptibility_pct": 11.89
+    },
+    {
+      "idx": 203,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1786,
+      "susceptibility_pct": 17.86
+    },
+    {
+      "idx": 204,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3137,
+      "susceptibility_pct": 31.37
+    },
+    {
+      "idx": 205,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.087,
+      "susceptibility_pct": 8.7
+    },
+    {
+      "idx": 206,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0999,
+      "susceptibility_pct": 9.99
+    },
+    {
+      "idx": 207,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0649,
+      "susceptibility_pct": 6.49
+    },
+    {
+      "idx": 208,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2748,
+      "susceptibility_pct": 27.48
+    },
+    {
+      "idx": 209,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1892,
+      "susceptibility_pct": 18.92
+    },
+    {
+      "idx": 210,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0574,
+      "susceptibility_pct": 5.74
+    },
+    {
+      "idx": 211,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.6059,
+      "susceptibility_pct": 60.59
+    },
+    {
+      "idx": 212,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0835,
+      "susceptibility_pct": 8.35
+    },
+    {
+      "idx": 213,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1163,
+      "susceptibility_pct": 11.63
+    },
+    {
+      "idx": 214,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.105,
+      "susceptibility_pct": 10.5
+    },
+    {
+      "idx": 215,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_353",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0935,
+      "susceptibility_pct": 9.35
+    },
+    {
+      "idx": 216,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0818,
+      "susceptibility_pct": 8.18
+    },
+    {
+      "idx": 217,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "7_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0699,
+      "susceptibility_pct": 6.99
+    },
+    {
+      "idx": 218,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1256,
+      "susceptibility_pct": 12.56
+    },
+    {
+      "idx": 219,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.582,
+      "susceptibility_pct": 58.2
+    },
+    {
+      "idx": 220,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1084,
+      "susceptibility_pct": 10.84
+    },
+    {
+      "idx": 221,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0636,
+      "susceptibility_pct": 6.36
+    },
+    {
+      "idx": 222,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.482,
+      "susceptibility_pct": 48.2
+    },
+    {
+      "idx": 223,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1022,
+      "susceptibility_pct": 10.22
+    },
+    {
+      "idx": 224,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0746,
+      "susceptibility_pct": 7.46
+    },
+    {
+      "idx": 225,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.6903,
+      "susceptibility_pct": 69.03
+    },
+    {
+      "idx": 226,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.4795,
+      "susceptibility_pct": 47.95
+    },
+    {
+      "idx": 227,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "11_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0511,
+      "susceptibility_pct": 5.11
+    },
+    {
+      "idx": 228,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1583,
+      "susceptibility_pct": 15.83
+    },
+    {
+      "idx": 229,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.265,
+      "susceptibility_pct": 26.5
+    },
+    {
+      "idx": 230,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2002,
+      "susceptibility_pct": 20.02
+    },
+    {
+      "idx": 231,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3228,
+      "susceptibility_pct": 32.28
+    },
+    {
+      "idx": 232,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "9_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2231,
+      "susceptibility_pct": 22.31
+    },
+    {
+      "idx": 233,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1491,
+      "susceptibility_pct": 14.91
+    },
+    {
+      "idx": 234,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0884,
+      "susceptibility_pct": 8.84
+    },
+    {
+      "idx": 235,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1343,
+      "susceptibility_pct": 13.43
+    },
+    {
+      "idx": 236,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1817,
+      "susceptibility_pct": 18.17
+    },
+    {
+      "idx": 237,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_354",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0727,
+      "susceptibility_pct": 7.27
+    },
+    {
+      "idx": 238,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_363",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3262,
+      "susceptibility_pct": 32.62
+    },
+    {
+      "idx": 239,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0742,
+      "susceptibility_pct": 7.42
+    },
+    {
+      "idx": 240,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1962,
+      "susceptibility_pct": 19.62
+    },
+    {
+      "idx": 241,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0913,
+      "susceptibility_pct": 9.13
+    },
+    {
+      "idx": 242,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0506,
+      "susceptibility_pct": 5.06
+    },
+    {
+      "idx": 243,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "11_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3668,
+      "susceptibility_pct": 36.68
+    },
+    {
+      "idx": 244,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1177,
+      "susceptibility_pct": 11.77
+    },
+    {
+      "idx": 245,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3259,
+      "susceptibility_pct": 32.59
+    },
+    {
+      "idx": 246,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1098,
+      "susceptibility_pct": 10.98
+    },
+    {
+      "idx": 247,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3142,
+      "susceptibility_pct": 31.42
+    },
+    {
+      "idx": 248,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2676,
+      "susceptibility_pct": 26.76
+    },
+    {
+      "idx": 249,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0617,
+      "susceptibility_pct": 6.17
+    },
+    {
+      "idx": 250,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.125,
+      "susceptibility_pct": 12.5
+    },
+    {
+      "idx": 251,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0858,
+      "susceptibility_pct": 8.58
+    },
+    {
+      "idx": 252,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_352",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0557,
+      "susceptibility_pct": 5.57
+    },
+    {
+      "idx": 253,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "4_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.4623,
+      "susceptibility_pct": 46.23
+    },
+    {
+      "idx": 254,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0624,
+      "susceptibility_pct": 6.24
+    },
+    {
+      "idx": 255,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1035,
+      "susceptibility_pct": 10.35
+    },
+    {
+      "idx": 256,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "10_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0762,
+      "susceptibility_pct": 7.62
+    },
+    {
+      "idx": 257,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "10_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.5357,
+      "susceptibility_pct": 53.57
+    },
+    {
+      "idx": 258,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "4_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.6436,
+      "susceptibility_pct": 64.36
+    },
+    {
+      "idx": 259,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3468,
+      "susceptibility_pct": 34.68
+    },
+    {
+      "idx": 260,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1137,
+      "susceptibility_pct": 11.37
+    },
+    {
+      "idx": 261,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0607,
+      "susceptibility_pct": 6.07
+    },
+    {
+      "idx": 262,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.151,
+      "susceptibility_pct": 15.1
+    },
+    {
+      "idx": 263,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1551,
+      "susceptibility_pct": 15.51
+    },
+    {
+      "idx": 264,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1006,
+      "susceptibility_pct": 10.06
+    },
+    {
+      "idx": 265,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "11_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0577,
+      "susceptibility_pct": 5.77
+    },
+    {
+      "idx": 266,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1239,
+      "susceptibility_pct": 12.39
+    },
+    {
+      "idx": 267,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "7_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0515,
+      "susceptibility_pct": 5.15
+    },
+    {
+      "idx": 268,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_353",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1103,
+      "susceptibility_pct": 11.03
+    },
+    {
+      "idx": 269,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_354",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.109,
+      "susceptibility_pct": 10.9
+    },
+    {
+      "idx": 270,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0788,
+      "susceptibility_pct": 7.88
+    },
+    {
+      "idx": 271,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3304,
+      "susceptibility_pct": 33.04
+    },
+    {
+      "idx": 272,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "9_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2047,
+      "susceptibility_pct": 20.47
+    },
+    {
+      "idx": 273,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "10_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2005,
+      "susceptibility_pct": 20.05
+    },
+    {
+      "idx": 274,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "7_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0988,
+      "susceptibility_pct": 9.88
+    },
+    {
+      "idx": 275,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0666,
+      "susceptibility_pct": 6.66
+    },
+    {
+      "idx": 276,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2458,
+      "susceptibility_pct": 24.58
+    },
+    {
+      "idx": 277,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0772,
+      "susceptibility_pct": 7.72
+    },
+    {
+      "idx": 278,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0673,
+      "susceptibility_pct": 6.73
+    },
+    {
+      "idx": 279,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2712,
+      "susceptibility_pct": 27.12
+    },
+    {
+      "idx": 280,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1502,
+      "susceptibility_pct": 15.02
+    },
+    {
+      "idx": 281,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_354",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0567,
+      "susceptibility_pct": 5.67
+    },
+    {
+      "idx": 282,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.164,
+      "susceptibility_pct": 16.4
+    },
+    {
+      "idx": 283,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1094,
+      "susceptibility_pct": 10.94
+    },
+    {
+      "idx": 284,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1253,
+      "susceptibility_pct": 12.53
+    },
+    {
+      "idx": 285,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0985,
+      "susceptibility_pct": 9.85
+    },
+    {
+      "idx": 286,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1697,
+      "susceptibility_pct": 16.97
+    },
+    {
+      "idx": 287,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_353",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0825,
+      "susceptibility_pct": 8.25
+    },
+    {
+      "idx": 288,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1809,
+      "susceptibility_pct": 18.09
+    },
+    {
+      "idx": 289,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "10_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1297,
+      "susceptibility_pct": 12.97
+    },
+    {
+      "idx": 290,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3696,
+      "susceptibility_pct": 36.96
+    },
+    {
+      "idx": 291,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3838,
+      "susceptibility_pct": 38.38
+    },
+    {
+      "idx": 292,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "7_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2157,
+      "susceptibility_pct": 21.57
+    },
+    {
+      "idx": 293,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3772,
+      "susceptibility_pct": 37.72
+    },
+    {
+      "idx": 294,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0625,
+      "susceptibility_pct": 6.25
+    },
+    {
+      "idx": 295,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1138,
+      "susceptibility_pct": 11.38
+    },
+    {
+      "idx": 296,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "8_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1567,
+      "susceptibility_pct": 15.67
+    },
+    {
+      "idx": 297,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3556,
+      "susceptibility_pct": 35.56
+    },
+    {
+      "idx": 298,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0498,
+      "susceptibility_pct": 4.98
+    },
+    {
+      "idx": 299,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1257,
+      "susceptibility_pct": 12.57
+    },
+    {
+      "idx": 300,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "4_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1649,
+      "susceptibility_pct": 16.49
+    },
+    {
+      "idx": 301,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_360",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0616,
+      "susceptibility_pct": 6.16
+    },
+    {
+      "idx": 302,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.2887,
+      "susceptibility_pct": 28.87
+    },
+    {
+      "idx": 303,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_363",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1992,
+      "susceptibility_pct": 19.92
+    },
+    {
+      "idx": 304,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0623,
+      "susceptibility_pct": 6.23
+    },
+    {
+      "idx": 305,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1781,
+      "susceptibility_pct": 17.81
+    },
+    {
+      "idx": 306,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1731,
+      "susceptibility_pct": 17.31
+    },
+    {
+      "idx": 307,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_354",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0654,
+      "susceptibility_pct": 6.54
+    },
+    {
+      "idx": 308,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.6363,
+      "susceptibility_pct": 63.63
+    },
+    {
+      "idx": 309,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0567,
+      "susceptibility_pct": 5.67
+    },
+    {
+      "idx": 310,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_361",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0848,
+      "susceptibility_pct": 8.48
+    },
+    {
+      "idx": 311,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_354",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0878,
+      "susceptibility_pct": 8.78
+    },
+    {
+      "idx": 312,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.088,
+      "susceptibility_pct": 8.8
+    },
+    {
+      "idx": 313,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0609,
+      "susceptibility_pct": 6.09
+    },
+    {
+      "idx": 314,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.4789,
+      "susceptibility_pct": 47.89
+    },
+    {
+      "idx": 315,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "11_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.408,
+      "susceptibility_pct": 40.8
+    },
+    {
+      "idx": 316,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0696,
+      "susceptibility_pct": 6.96
+    },
+    {
+      "idx": 317,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_363",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0787,
+      "susceptibility_pct": 7.87
+    },
+    {
+      "idx": 318,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "6_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1103,
+      "susceptibility_pct": 11.03
+    },
+    {
+      "idx": 319,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "6_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0635,
+      "susceptibility_pct": 6.35
+    },
+    {
+      "idx": 320,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.3261,
+      "susceptibility_pct": 32.61
+    },
+    {
+      "idx": 321,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1006,
+      "susceptibility_pct": 10.06
+    },
+    {
+      "idx": 322,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.279,
+      "susceptibility_pct": 27.9
+    },
+    {
+      "idx": 323,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1057,
+      "susceptibility_pct": 10.57
+    },
+    {
+      "idx": 324,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "7_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0476,
+      "susceptibility_pct": 4.76
+    },
+    {
+      "idx": 325,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "11_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0547,
+      "susceptibility_pct": 5.47
+    },
+    {
+      "idx": 326,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0887,
+      "susceptibility_pct": 8.87
+    },
+    {
+      "idx": 327,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "8_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1458,
+      "susceptibility_pct": 14.58
+    },
+    {
+      "idx": 328,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.4105,
+      "susceptibility_pct": 41.05
+    },
+    {
+      "idx": 329,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_362",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1352,
+      "susceptibility_pct": 13.52
+    },
+    {
+      "idx": 330,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1221,
+      "susceptibility_pct": 12.21
+    },
+    {
+      "idx": 331,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0554,
+      "susceptibility_pct": 5.54
+    },
+    {
+      "idx": 332,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.057,
+      "susceptibility_pct": 5.7
+    },
+    {
+      "idx": 333,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.5629,
+      "susceptibility_pct": 56.29
+    },
+    {
+      "idx": 334,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "9_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1254,
+      "susceptibility_pct": 12.54
+    },
+    {
+      "idx": 335,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "7_355",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1734,
+      "susceptibility_pct": 17.34
+    },
+    {
+      "idx": 336,
+      "clase": 0,
+      "particion": "test",
+      "bloque_id": "7_358",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.1338,
+      "susceptibility_pct": 13.38
+    },
+    {
+      "idx": 337,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "5_359",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0592,
+      "susceptibility_pct": 5.92
+    },
+    {
+      "idx": 338,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_356",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.0765,
+      "susceptibility_pct": 7.65
+    },
+    {
+      "idx": 339,
+      "clase": 0,
+      "particion": "train",
+      "bloque_id": "10_357",
+      "nombre": "Pseudoausencia (No-Botadero)",
+      "provincia": "",
+      "susceptibility": 0.064,
+      "susceptibility_pct": 6.4
+    }
+  ]
+}

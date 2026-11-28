@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
+  Area,
   Bar,
   BarChart,
   CartesianGrid,
+  ComposedChart,
+  Legend,
   Line,
   LineChart,
   ReferenceLine,
@@ -25,6 +28,8 @@ import {
   fetchGeobotStatus,
   fetchGeobotTiles,
   fetchGeobotTree,
+  fetchGeobotTreeOrder,
+  fetchGeobotVariability,
   getVectorDownloadUrl,
   requestRasterDownload,
   syncGeobotCache,
@@ -34,6 +39,8 @@ import {
   type GeobotStatus,
   type GeobotTileLayer,
   type GeobotTreeResponse,
+  type TreeOrderResponse,
+  type VariabilityResponse,
 } from "../api/geobot";
 import "../styles/geobot.css";
 
@@ -293,6 +300,9 @@ export function GeoBotAncash() {
   const [treeData, setTreeData] = useState<GeobotTreeResponse | null>(null);
   const [treeLoading, setTreeLoading] = useState(false);
   const [showRawTree, setShowRawTree] = useState(false);
+  const [treeOrder, setTreeOrder] = useState<TreeOrderResponse | null>(null);
+  const [variabilitySplit, setVariabilitySplit] = useState<"all" | "test" | "train">("all");
+  const [variability, setVariability] = useState<VariabilityResponse | null>(null);
 
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -421,10 +431,15 @@ export function GeoBotAncash() {
     let alive = true;
     (async () => {
       try {
-        const [st, mt] = await Promise.all([fetchGeobotStatus(), fetchGeobotMetrics()]);
+        const [st, mt, to] = await Promise.all([
+          fetchGeobotStatus(),
+          fetchGeobotMetrics(),
+          fetchGeobotTreeOrder().catch(() => null),
+        ]);
         if (!alive) return;
         setStatus(st);
         setMetrics(mt);
+        if (to) setTreeOrder(to);
         if (st.ee_initialized) {
           fetchGeobotContrastCases()
             .then((res) => {
@@ -455,6 +470,21 @@ export function GeoBotAncash() {
       loadLayerTiles(geeLayer, false);
     }
   }, [status?.ee_initialized, geeLayer, loadLayerTiles]);
+
+  // Cargar campana de variabilidad y dispersión real de muestras (0 EECU)
+  useEffect(() => {
+    let alive = true;
+    fetchGeobotVariability(variabilitySplit)
+      .then((res) => {
+        if (alive) setVariability(res);
+      })
+      .catch(() => {
+        if (alive) setVariability(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [variabilitySplit]);
 
   // Carga del árbol seleccionado (1..100) desde caché local
   useEffect(() => {
@@ -1139,24 +1169,44 @@ export function GeoBotAncash() {
 
       {/* ==================== 4 TARJETAS KPI SUPERIORES ==================== */}
       <section className="gb-kpis" aria-label="Resumen del modelo">
-        <div className="gb-kpi-card">
+        <button
+          type="button"
+          className="gb-kpi-card gb-kpi-card--clickable"
+          onClick={() => setActiveNav("validacion")}
+          title="Ver validación, ROC y campana de variabilidad"
+        >
           <span className="gb-kpi-card__val">{metrics?.dataset.oefa_botaderos ?? 170}</span>
-          <span className="gb-kpi-card__lbl">Botaderos OEFA</span>
-        </div>
-        <div className="gb-kpi-card">
+          <span className="gb-kpi-card__lbl">Botaderos OEFA · Ver validación</span>
+        </button>
+        <button
+          type="button"
+          className="gb-kpi-card gb-kpi-card--clickable"
+          onClick={() => setActiveNav("metodologia")}
+          title="Ver trazabilidad de las 17 variables"
+        >
           <span className="gb-kpi-card__val">{metrics?.model_config.n_variables ?? 17}</span>
-          <span className="gb-kpi-card__lbl">Variables</span>
-        </div>
-        <div className="gb-kpi-card">
+          <span className="gb-kpi-card__lbl">Variables · Ver fuentes</span>
+        </button>
+        <button
+          type="button"
+          className="gb-kpi-card gb-kpi-card--clickable"
+          onClick={() => setActiveNav("modelo")}
+          title="Ver Gini, orden de decisión y los 100 árboles RF"
+        >
           <span className="gb-kpi-card__val gb-kpi-card__val--acid">
             {metrics?.model_config.number_of_trees ?? 100}
           </span>
-          <span className="gb-kpi-card__lbl">Árboles RF</span>
-        </div>
-        <div className="gb-kpi-card">
+          <span className="gb-kpi-card__lbl">Árboles RF · Ver Gini y orden</span>
+        </button>
+        <button
+          type="button"
+          className="gb-kpi-card gb-kpi-card--clickable"
+          onClick={() => setActiveNav("exploracion")}
+          title="Volver al mapa interactivo de 30 m"
+        >
           <span className="gb-kpi-card__val">{metrics?.model_config.scale_m ?? 30} m</span>
-          <span className="gb-kpi-card__lbl">Resolución</span>
-        </div>
+          <span className="gb-kpi-card__lbl">Resolución · Explorar mapa</span>
+        </button>
       </section>
 
       {/* ==================== ÁREA PRINCIPAL ==================== */}
@@ -1606,9 +1656,206 @@ export function GeoBotAncash() {
           </aside>
         </section>
 
-        {/* ---------- VISTA 2: VALIDACIÓN (Métricas, Matriz de Confusión, Curva ROC, Auditoría) ---------- */}
+        {/* ---------- VISTA 2: VALIDACIÓN (Campana de variabilidad, Métricas, Matriz, ROC, Auditoría) ---------- */}
         {activeNav === "validacion" && metrics && (
           <section className="gb-page">
+            {/* Campana de variabilidad y dispersión real de las muestras */}
+            {variability && (
+              <div className="gb-card">
+                <div className="gb-split-bar">
+                  <div>
+                    <div className="gb-card__kicker" style={{ marginBottom: 2 }}>
+                      Campana de variabilidad y dispersión del modelo con las muestras reales
+                    </div>
+                    <div style={{ fontSize: 11, color: "var(--fg-dim)" }}>
+                      Distribución de la susceptibilidad predicha (0–100%) para{" "}
+                      <strong style={{ color: "#ff6b4a" }}>Botaderos OEFA (Clase 1, n = {variability.counts.class_1})</strong>{" "}
+                      vs.{" "}
+                      <strong style={{ color: "#39e08a" }}>No-Botadero (Clase 0, n = {variability.counts.class_0})</strong>.
+                      Barras = conteo real de muestras · Curvas = campana Gaussiana ajustada (μ, σ).
+                    </div>
+                  </div>
+                  <div className="gb-split-pills" role="group" aria-label="Filtrar partición de muestras">
+                    {(
+                      [
+                        ["all", `Todas (${variability.counts.total_all})`],
+                        ["test", `Solo Test (${variability.counts.total_test})`],
+                        ["train", `Solo Train (${variability.counts.total_train})`],
+                      ] as ["all" | "test" | "train", string][]
+                    ).map(([id, lbl]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`gb-btn ${variabilitySplit === id ? "gb-btn--active" : ""}`}
+                        onClick={() => setVariabilitySplit(id)}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="gb-metric-strip" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Media ± σ · Botaderos (C1)</span>
+                    <span className="gb-mini-kpi__val" style={{ color: "#ff6b4a" }}>
+                      {variability.class_1.mean}% ± {variability.class_1.std}%
+                    </span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Media ± σ · No-Botadero (C0)</span>
+                    <span className="gb-mini-kpi__val" style={{ color: "#39e08a" }}>
+                      {variability.class_0.mean}% ± {variability.class_0.std}%
+                    </span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Separación (d de Cohen)</span>
+                    <span className="gb-mini-kpi__val">{variability.separation.cohens_d}</span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Solapamiento de campanas</span>
+                    <span className="gb-mini-kpi__val">{variability.separation.overlap_pct}%</span>
+                  </div>
+                </div>
+
+                <div style={{ width: "100%", height: 290 }}>
+                  <ResponsiveContainer>
+                    <ComposedChart data={variability.bins} margin={{ top: 12, right: 20, left: -10, bottom: 8 }}>
+                      <defs>
+                        <linearGradient id="bellC0" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#39e08a" stopOpacity={0.34} />
+                          <stop offset="95%" stopColor="#39e08a" stopOpacity={0.03} />
+                        </linearGradient>
+                        <linearGradient id="bellC1" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#ff4a24" stopOpacity={0.36} />
+                          <stop offset="95%" stopColor="#ff4a24" stopOpacity={0.03} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid stroke="#27402e" strokeDasharray="3 3" />
+                      <XAxis
+                        dataKey="x"
+                        type="number"
+                        domain={[0, 100]}
+                        tickCount={11}
+                        unit="%"
+                        stroke="#a2b3a6"
+                        fontSize={10}
+                      />
+                      <YAxis stroke="#a2b3a6" fontSize={10} allowDecimals={false} />
+                      <Tooltip
+                        contentStyle={{ background: "#07100b", border: "1px solid #3e6249", fontSize: 11 }}
+                        labelFormatter={(val) => `Susceptibilidad ~${val}%`}
+                      />
+                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <ReferenceLine
+                        x={50}
+                        stroke="#d8ff33"
+                        strokeDasharray="4 4"
+                        label={{ value: "Umbral 50%", fill: "#d8ff33", fontSize: 10, position: "top" }}
+                      />
+                      <ReferenceLine
+                        x={variability.class_0.mean}
+                        stroke="#39e08a"
+                        strokeDasharray="2 3"
+                        label={{ value: `μ₀=${variability.class_0.mean}%`, fill: "#39e08a", fontSize: 10, position: "insideTopLeft" }}
+                      />
+                      <ReferenceLine
+                        x={variability.class_1.mean}
+                        stroke="#ff6b4a"
+                        strokeDasharray="2 3"
+                        label={{ value: `μ₁=${variability.class_1.mean}%`, fill: "#ff6b4a", fontSize: 10, position: "insideTopRight" }}
+                      />
+                      <Bar dataKey="c0_count" name="Muestras No-Botadero (C0)" fill="rgba(57, 224, 138, 0.32)" barSize={14} />
+                      <Bar dataKey="c1_count" name="Muestras Botadero OEFA (C1)" fill="rgba(255, 74, 36, 0.36)" barSize={14} />
+                      <Area
+                        type="monotone"
+                        dataKey="c0_bell"
+                        name="Campana Gaussiana C0"
+                        stroke="#39e08a"
+                        strokeWidth={2.3}
+                        fill="url(#bellC0)"
+                        dot={false}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="c1_bell"
+                        name="Campana Gaussiana C1"
+                        stroke="#ff4a24"
+                        strokeWidth={2.3}
+                        fill="url(#bellC1)"
+                        dot={false}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <table className="gb-table" style={{ marginTop: 10 }}>
+                  <thead>
+                    <tr>
+                      <th>Grupo de muestras</th>
+                      <th>n</th>
+                      <th>Media (μ)</th>
+                      <th>Desv. estándar (σ)</th>
+                      <th>Varianza (σ²)</th>
+                      <th>Mediana</th>
+                      <th>IQR (Q1–Q3)</th>
+                      <th>Mín – Máx</th>
+                      <th>Acierto vs 50%</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <strong style={{ color: "#ff6b4a" }}>Botaderos OEFA (Clase 1)</strong>
+                      </td>
+                      <td>{variability.class_1.n}</td>
+                      <td>{variability.class_1.mean}%</td>
+                      <td>± {variability.class_1.std}%</td>
+                      <td>{variability.class_1.variance}</td>
+                      <td>{variability.class_1.median}%</td>
+                      <td>
+                        {variability.class_1.iqr}% ({variability.class_1.q1}–{variability.class_1.q3}%)
+                      </td>
+                      <td>
+                        {variability.class_1.min}% – {variability.class_1.max}%
+                      </td>
+                      <td style={{ color: "var(--term)", fontWeight: 700 }}>
+                        {variability.class_1.above_50_pct}% (&ge; 50%)
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <strong style={{ color: "#39e08a" }}>No-Botadero (Clase 0)</strong>
+                      </td>
+                      <td>{variability.class_0.n}</td>
+                      <td>{variability.class_0.mean}%</td>
+                      <td>± {variability.class_0.std}%</td>
+                      <td>{variability.class_0.variance}</td>
+                      <td>{variability.class_0.median}%</td>
+                      <td>
+                        {variability.class_0.iqr}% ({variability.class_0.q1}–{variability.class_0.q3}%)
+                      </td>
+                      <td>
+                        {variability.class_0.min}% – {variability.class_0.max}%
+                      </td>
+                      <td style={{ color: "var(--term)", fontWeight: 700 }}>
+                        {variability.class_0.below_50_pct}% (&lt; 50%)
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <p style={{ fontSize: 11, color: "var(--fg-dim)", margin: "9px 0 0", lineHeight: 1.5 }}>
+                  <strong style={{ color: "var(--fg)" }}>Cómo leer esta dispersión:</strong> una campana más estrecha
+                  (menor <strong>σ</strong>) indica que el modelo asigna probabilidades más consistentes a los puntos de
+                  esa clase. Aquí ambas campanas están separadas por{" "}
+                  <strong style={{ color: "var(--acid)" }}>{variability.separation.mean_gap_pct} puntos porcentuales</strong>{" "}
+                  (<strong>d de Cohen = {variability.separation.cohens_d}</strong>, separación muy fuerte; solapamiento de
+                  solo <strong>{variability.separation.overlap_pct}%</strong>) a ambos lados del umbral del 50%.
+                </p>
+              </div>
+            )}
+
             <div className="gb-grid-2">
               <div className="gb-card">
                 <div className="gb-card__kicker">
@@ -1770,63 +2017,134 @@ export function GeoBotAncash() {
                 </div>
               </div>
 
-              {/* Explicación clara de cómo la importancia relativa influye en los 100 árboles */}
+              {/* Explicación clara de Gini + sorteo aleatorio + cómo se decide la raíz */}
               <div className="gb-card">
                 <div className="gb-card__kicker">
-                  ¿Cómo influye la importancia relativa (%) en los 100 árboles del Random Forest?
+                  ¿Quién decide qué variable va en la raíz? Fórmula de Gini + sorteo aleatorio
                 </div>
-                <p style={{ fontSize: 11.5, color: "var(--fg-dim)", margin: "0 0 8px", lineHeight: 1.55 }}>
-                  La importancia relativa no es un «peso fijo» escrito a mano: es el resultado directo de cuánta{" "}
-                  <strong style={{ color: "var(--fg)" }}>impureza de Gini</strong> logra eliminar cada variable al
-                  dividir las muestras en los <strong>100 árboles de decisión</strong>.
-                </p>
+
+                <div className="gb-formula-box">
+                  <div className="gb-formula-eq">G = 1 − (p₀² + p₁²)</div>
+                  <div style={{ fontSize: 11, color: "var(--fg)", lineHeight: 1.5 }}>
+                    El <strong>índice de impureza de Gini (G)</strong> mide cuán mezclados están los datos en una caja
+                    (nodo), es decir, <strong>qué tan fácil o difícil es tomar una decisión limpia</strong> (donde{" "}
+                    <code>p₁</code> es la proporción de botaderos y <code>p₀</code> la de no-botaderos).
+                  </div>
+                  <div className="gb-formula-scale">
+                    <span className="gb-tier-badge gb-tier-badge--raro">
+                      G = 0,50 → Máxima confusión (50% / 50%)
+                    </span>
+                    <span className="gb-tier-badge gb-tier-badge--ajuste">
+                      G = 0,00 → Decisión perfecta (100% pura)
+                    </span>
+                  </div>
+                </div>
 
                 <div className="gb-rf-steps">
                   <div className="gb-rf-step gb-rf-step--acid">
-                    <div className="gb-rf-step__num">1 · Cortes cerca de la raíz</div>
-                    <div className="gb-rf-step__title">Las líderes dividen primero</div>
+                    <div className="gb-rf-step__num">Paso 1 · Azar controlado</div>
+                    <div className="gb-rf-step__title">Sorteo de 4 variables (de 17)</div>
                     <p className="gb-rf-step__text">
-                      Variables como{" "}
+                      En cada nodo (empezando por la <strong>raíz</strong>), el árbol saca{" "}
+                      <strong>4 variables al azar</strong> (<code>variablesPerSplit = 4</code>) y entrena con un{" "}
+                      <strong>63,2%</strong> de muestras (<em>bootstrap</em>). Así los 100 árboles no quedan idénticos.
+                    </p>
+                  </div>
+
+                  <div className="gb-rf-step">
+                    <div className="gb-rf-step__num">Paso 2 · El juez Gini</div>
+                    <div className="gb-rf-step__title">Gana quien más limpia la mezcla</div>
+                    <p className="gb-rf-step__text">
+                      Entre esas 4 candidatas, el algoritmo prueba todos los cortes posibles y coloca en el nodo{" "}
+                      <strong>la variable que más reduce el Gini</strong>. Por eso un árbol individual puede abrir con{" "}
+                      <code>BSI</code> si <code>Dist_Vias</code> no salió sorteada en su raíz.
+                    </p>
+                  </div>
+
+                  <div className="gb-rf-step">
+                    <div className="gb-rf-step__num">Paso 3 · Por qué pesan más arriba</div>
+                    <div className="gb-rf-step__title">La importancia (%) es la consecuencia</div>
+                    <p className="gb-rf-step__text">
+                      Cuando{" "}
                       <strong style={{ color: "var(--acid)" }}>
                         {top3Vars.map((v) => `${v.variable} (${v.weight_pct}%)`).join(", ")}
                       </strong>{" "}
-                      separan mejor botaderos de no-botaderos; por eso aparecen en los primeros nodos (profundidad 0–2)
-                      de la mayoría de los árboles.
-                    </p>
-                  </div>
-
-                  <div className="gb-rf-step">
-                    <div className="gb-rf-step__num">2 · Reducción acumulada de Gini</div>
-                    <div className="gb-rf-step__title">Cada corte suma peso</div>
-                    <p className="gb-rf-step__text">
-                      Cuando un nodo divide muchas muestras con alta ganancia de pureza, esa variable acumula más puntos
-                      de importancia. Al normalizar la suma de los 100 árboles al 100%, se obtiene el gráfico de la
-                      izquierda.
-                    </p>
-                  </div>
-
-                  <div className="gb-rf-step">
-                    <div className="gb-rf-step__num">3 · Diversidad (variablesPerSplit = 4)</div>
-                    <div className="gb-rf-step__title">Evita árboles idénticos</div>
-                    <p className="gb-rf-step__text">
-                      En cada nodo, el árbol solo puede elegir entre <strong>4 variables al azar</strong> (de las 17) y
-                      entrena con un <strong>63,2%</strong> de muestras (<em>bootstrap</em>). Así las variables
-                      secundarias (térmicas, topografía, deltas) corrigen errores locales.
+                      entran en el sorteo, suelen ganar por Gini y separan muchas muestras cerca de la raíz, acumulando
+                      el mayor peso relativo en los 100 árboles.
                     </p>
                   </div>
 
                   <div className="gb-rf-step gb-rf-step--acid">
-                    <div className="gb-rf-step__num">4 · Voto colectivo (0% – 100%)</div>
-                    <div className="gb-rf-step__title">Porcentaje final en cada píxel</div>
+                    <div className="gb-rf-step__num">Paso 4 · Voto colectivo</div>
+                    <div className="gb-rf-step__title">Porcentaje final (0% – 100%)</div>
                     <p className="gb-rf-step__text">
-                      Al evaluar un píxel de 30 m, recorre los 100 árboles hasta llegar a una hoja (Clase 1 o Clase 0).
-                      Una susceptibilidad de <strong>89%</strong> significa que <strong>89 de los 100 árboles</strong>{" "}
-                      votaron <em>Posible botadero</em>.
+                      Cada píxel de 30 m recorre los 100 árboles hasta una hoja (Clase 1 o Clase 0). Un resultado de{" "}
+                      <strong>73,1%</strong> significa que <strong>~73 de los 100 árboles</strong> votaron{" "}
+                      <em>Posible botadero</em>.
                     </p>
                   </div>
                 </div>
               </div>
             </div>
+
+            {/* Orden real de decisión en los 100 árboles (cuáles se preguntan primero y cuáles casi no) */}
+            {treeOrder && (
+              <div className="gb-card">
+                <div className="gb-card__kicker">
+                  Orden real en los {treeOrder.total_trees} árboles: qué variable se pregunta primero y cuáles casi no se
+                  preguntan
+                </div>
+                <p style={{ fontSize: 11, color: "var(--fg-dim)", marginTop: 0, lineHeight: 1.5 }}>
+                  Conteo exacto sobre los <strong>{treeOrder.total_splits} cortes internos</strong> de tus{" "}
+                  <strong>{treeOrder.total_trees} árboles reales</strong>. Correlación entre importancia relativa (%) y
+                  presencia en los árboles:{" "}
+                  <strong style={{ color: "var(--acid)" }}>r = {treeOrder.pearson_weight_vs_trees}</strong>.
+                </p>
+
+                <div style={{ overflowX: "auto" }}>
+                  <table className="gb-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Variable</th>
+                        <th>Rol en el bosque</th>
+                        <th>Raíz (Nivel 1)</th>
+                        <th>Niveles 1–2</th>
+                        <th>Sí se pregunta</th>
+                        <th>NO se pregunta</th>
+                        <th>Prof. media</th>
+                        <th>Peso RF</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {treeOrder.variables.map((row) => (
+                        <tr key={row.variable}>
+                          <td>{row.rank}</td>
+                          <td>
+                            <strong style={{ color: "var(--fg)" }}>{row.variable}</strong>
+                          </td>
+                          <td>
+                            <span className={`gb-tier-badge gb-tier-badge--${row.tier}`}>{row.tier_label}</span>
+                          </td>
+                          <td style={{ fontWeight: 700, color: row.root_hits >= 9 ? "var(--acid)" : "var(--fg-dim)" }}>
+                            {row.root_hits} / {treeOrder.total_trees}
+                          </td>
+                          <td>{row.early_hits}</td>
+                          <td style={{ color: "var(--term)", fontWeight: 700 }}>
+                            {row.trees_used} / {treeOrder.total_trees}
+                          </td>
+                          <td style={{ color: row.trees_omitted >= 70 ? "var(--warn)" : "var(--fg-dim)" }}>
+                            {row.trees_omitted} / {treeOrder.total_trees}
+                          </td>
+                          <td>{row.avg_depth}</td>
+                          <td style={{ fontWeight: 700 }}>{row.weight_pct}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {/* Inspector interactivo de los 100 árboles conectado a la importancia global */}
             <div className="gb-card">
@@ -1940,6 +2258,56 @@ export function GeoBotAncash() {
                   <strong>Nota metodológica:</strong> {treeData.limitations_note}
                 </p>
               )}
+            </div>
+
+            {/* Glosario en lenguaje sencillo para que cualquier usuario entienda todos los términos */}
+            <div className="gb-card">
+              <div className="gb-card__kicker">Glosario en lenguaje sencillo (terminología del modelo)</div>
+              <div className="gb-glossary-grid">
+                {[
+                  [
+                    "Impureza de Gini (G)",
+                    "Número entre 0 y 0,50 que mide cuán mezclados están los botaderos y no-botaderos dentro de un nodo. Si G = 0,50 hay máxima duda; si G = 0 la decisión es 100% limpia.",
+                  ],
+                  [
+                    "Raíz, nodo y hoja",
+                    "La raíz es la primera pregunta del árbol (donde entran todas las muestras). Cada nodo intermedio hace un corte (ej. Dist_Vias <= 187 m) y cada hoja emite el voto final (Clase 1 o 0).",
+                  ],
+                  [
+                    "Sorteo aleatorio (variablesPerSplit = 4)",
+                    "En cada pregunta el árbol solo puede elegir entre 4 variables elegidas al azar de las 17. Así no todos los árboles copian la misma ruta y el bosque aprende patrones más ricos.",
+                  ],
+                  [
+                    "Bootstrap (63,2%)",
+                    "Cada árbol se entrena con una muestra con reemplazo que cubre aprox. el 63,2% de los datos de entrenamiento. Esto hace que cada árbol vea un ángulo ligeramente distinto de Áncash.",
+                  ],
+                  [
+                    "Importancia relativa (%)",
+                    "Porcentaje que resume cuánta impureza de Gini logró eliminar cada variable sumando los 100 árboles. No se escribe a mano: surge de los cortes reales del entrenamiento.",
+                  ],
+                  [
+                    "Campana de variabilidad (μ y σ)",
+                    "Curva que muestra dónde se concentran las predicciones (media μ) y cuán dispersas están (desviación estándar σ). Una campana estrecha y bien separada indica alta consistencia.",
+                  ],
+                  [
+                    "d de Cohen y solapamiento",
+                    "Miden cuánto se separan la campana de Botaderos y la de No-Botaderos. Un d de Cohen > 2 y un solapamiento bajo (< 10%) significan excelente capacidad para distinguir ambas clases.",
+                  ],
+                  [
+                    "ROC-AUC y Kappa",
+                    "ROC-AUC (0,5 a 1,0) mide la capacidad global de separar botaderos de no-botaderos en todos los umbrales. Kappa descuenta los aciertos por puro azar (más de 0,80 es acuerdo casi perfecto).",
+                  ],
+                  [
+                    "Validación por bloques 25 km",
+                    "Divide Áncash en cuadrados de 25 × 25 km (~80% Train y ~20% Test). Evita evaluar el modelo con puntos pegados a los de entrenamiento y garantiza métricas honestas.",
+                  ],
+                ].map(([term, def]) => (
+                  <div key={term} className="gb-gloss-item">
+                    <div className="gb-gloss-item__term">{term}</div>
+                    <p className="gb-gloss-item__def">{def}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
         )}

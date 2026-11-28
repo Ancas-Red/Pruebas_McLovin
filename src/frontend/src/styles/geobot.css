@@ -352,6 +352,118 @@
   border-color: var(--line-strong);
 }
 
+.gb-kpi-card--clickable {
+  cursor: pointer;
+  text-align: left;
+}
+
+.gb-kpi-card--clickable:hover {
+  border-color: var(--term);
+  background: rgba(22, 48, 31, 0.72);
+}
+
+/* Fórmula de Gini y glosario educativo */
+.gb-formula-box {
+  background: linear-gradient(135deg, rgba(22, 48, 31, 0.55), rgba(7, 16, 11, 0.96));
+  border: 1px solid rgba(216, 255, 51, 0.4);
+  border-radius: 11px;
+  padding: 11px 13px;
+  margin-bottom: 10px;
+}
+
+.gb-formula-eq {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--acid);
+  letter-spacing: 0.02em;
+  margin-bottom: 6px;
+}
+
+.gb-formula-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.gb-tier-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gb-tier-badge--raiz {
+  background: rgba(216, 255, 51, 0.14);
+  border: 1px solid rgba(216, 255, 51, 0.5);
+  color: var(--acid);
+}
+
+.gb-tier-badge--ajuste {
+  background: rgba(57, 224, 138, 0.12);
+  border: 1px solid rgba(57, 224, 138, 0.45);
+  color: var(--term);
+}
+
+.gb-tier-badge--raro {
+  background: rgba(255, 178, 36, 0.12);
+  border: 1px solid rgba(255, 178, 36, 0.45);
+  color: var(--warn);
+}
+
+.gb-glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.gb-gloss-item {
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 11px;
+}
+
+.gb-gloss-item__term {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--term);
+  margin-bottom: 4px;
+}
+
+.gb-gloss-item__def {
+  margin: 0;
+  font-size: 11px;
+  color: var(--fg-dim);
+  line-height: 1.5;
+}
+
+.gb-split-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.gb-split-pills {
+  display: inline-flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1120px) {
+  .gb-glossary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .gb-kpi-card__val {
   font-family: var(--font-display);
   font-size: 22px;

@@ -278,3 +278,78 @@ export const requestRasterDownload = (layer: string, scale = 100) =>
   reqJson<RasterDownloadResponse>(
     `/download/raster?layer=${encodeURIComponent(layer)}&scale=${encodeURIComponent(String(scale))}`
   );
+
+export interface ClassDispersionStats {
+  n: number;
+  mean: number;
+  std: number;
+  variance: number;
+  median: number;
+  q1: number;
+  q3: number;
+  iqr: number;
+  min: number;
+  max: number;
+  cv_pct: number;
+  above_50_pct: number;
+  below_50_pct: number;
+}
+
+export interface VariabilityBin {
+  x: number;
+  range_label: string;
+  c0_count: number;
+  c1_count: number;
+  c0_bell: number;
+  c1_bell: number;
+}
+
+export interface VariabilityResponse {
+  split: "all" | "test" | "train";
+  generated_at: string | null;
+  active_asset: string | null;
+  counts: {
+    total: number;
+    class_0: number;
+    class_1: number;
+    total_all: number;
+    total_test: number;
+    total_train: number;
+  };
+  class_0: ClassDispersionStats;
+  class_1: ClassDispersionStats;
+  overall: ClassDispersionStats;
+  separation: {
+    cohens_d: number;
+    mean_gap_pct: number;
+    overlap_pct: number;
+  };
+  bins: VariabilityBin[];
+}
+
+export interface TreeOrderRow {
+  rank: number;
+  variable: string;
+  weight_pct: number;
+  root_hits: number;
+  early_hits: number;
+  trees_used: number;
+  trees_omitted: number;
+  total_splits: number;
+  avg_depth: number;
+  avg_first_depth: number;
+  tier: "raiz" | "ajuste" | "raro";
+  tier_label: string;
+}
+
+export interface TreeOrderResponse {
+  total_trees: number;
+  total_splits: number;
+  pearson_weight_vs_trees: number;
+  variables: TreeOrderRow[];
+}
+
+export const fetchGeobotVariability = (split: "all" | "test" | "train" = "all") =>
+  reqJson<VariabilityResponse>(`/variability?split=${encodeURIComponent(split)}`);
+
+export const fetchGeobotTreeOrder = () => reqJson<TreeOrderResponse>("/tree-order");
