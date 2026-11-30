@@ -71,6 +71,14 @@ type GeeLayerKey =
   | "delta_lst"
   | "delta_pob";
 
+const SUSCEPTIBILITY_CATEGORIES = [
+  { code: "CAT-1", level: "Muy baja", range: "0 – 19,9%", color: "#1a9850" },
+  { code: "CAT-2", level: "Baja", range: "20 – 39,9%", color: "#91cf60" },
+  { code: "CAT-3", level: "Media", range: "40 – 59,9%", color: "#d9ef8b" },
+  { code: "CAT-4", level: "Alta", range: "60 – 79,9%", color: "#fc8d59" },
+  { code: "CAT-5", level: "Muy alta", range: "80 – 100%", color: "#d73027" },
+];
+
 const VECTOR_DOWNLOAD_OPTIONS: { key: VectorLayerKey; label: string; desc: string }[] = [
   {
     key: "botaderos_oefa_170",
@@ -1508,11 +1516,35 @@ export function GeoBotAncash() {
 
         {/* ---------- VISTA 1: EXPLORACIÓN (3 COLUMNAS — SIEMPRE MONTADA PARA CONSERVAR EL MAPA) ---------- */}
         <section className={`gb-explore ${activeNav !== "exploracion" ? "gb-explore--hidden" : ""}`}>
-          {/* COLUMNA IZQUIERDA: Punto/Área + Acordeones de exploración + Cartel de aviso */}
+          {/* COLUMNA IZQUIERDA: Categorías + Punto/Área + Acordeones + Cartel de aviso */}
           <aside className="gb-rail" aria-label="Controles de exploración">
             <div className="gb-rail__head">Exploración</div>
 
-            {/* 1. Punto / Área y Coordenadas (WGS84 o UTM 18S) — primero y visible al entrar */}
+            {/* Clasificación de susceptibilidad (5 niveles CAT-1..CAT-5) al inicio del panel izquierdo */}
+            <div className="gb-cats-card" aria-label="Categorías de susceptibilidad">
+              <div className="gb-cats-card__title">
+                <span>Categorías de susceptibilidad</span>
+                <span style={{ fontSize: 9.5, color: "var(--fg-dim)", fontWeight: 400 }}>5 niveles</span>
+              </div>
+              <div className="gb-cats-list">
+                {SUSCEPTIBILITY_CATEGORIES.map((cat) => {
+                  const isActive = evalResult?.has_data && evalResult.category_code === cat.code;
+                  return (
+                    <div key={cat.code} className={`gb-cat-row ${isActive ? "gb-cat-row--active" : ""}`}>
+                      <span className="gb-cat-row__left">
+                        <i className="gb-swatch" style={{ background: cat.color }} />
+                        <span>
+                          <strong>{cat.code}</strong> · {cat.level}
+                        </span>
+                      </span>
+                      <span className="gb-cat-row__range">{cat.range}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 1. Punto / Área y Coordenadas (WGS84 o UTM 18S) */}
             <div className={`gb-acc ${openAcc === "coordenadas" ? "gb-acc--open" : ""}`}>
               <button type="button" className="gb-acc__trigger" onClick={() => toggleAccordion("coordenadas")}>
                 <span className="gb-acc__left">
@@ -1920,6 +1952,16 @@ export function GeoBotAncash() {
                     <span>{activeTileLayer.mid_label}</span>
                     <span>{activeTileLayer.max_label}</span>
                   </div>
+                  {geeLayer === "susceptibilidad" && (
+                    <div className="gb-legend__cats">
+                      {SUSCEPTIBILITY_CATEGORIES.map((cat) => (
+                        <span key={cat.code} className="gb-legend__item">
+                          <i className="gb-swatch" style={{ background: cat.color }} />
+                          {cat.level} ({cat.range})
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </>
               ) : (
                 <>
