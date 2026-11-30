@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from src.backend.app.services import geobot_chat, gis_export, rf_analytics
@@ -199,13 +200,67 @@ def geobot_samples_geojson():
     return _load_json_cached(SAMPLES_GEOJSON)
 
 
+@router.get("/susceptibilidad-overlay.png")
+def geobot_susceptibilidad_overlay():
+    """Sirve el mosaico raster pre-renderizado de susceptibilidad (17 variables) sin consumir cuota GEE."""
+    png_path = GEOBOT_DIR / "susceptibilidad_overlay.png"
+    if not png_path.exists():
+        raise HTTPException(status_code=404, detail="Overlay local no encontrado")
+    return FileResponse(png_path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
+def _build_local_susceptibilidad_tiles_payload() -> dict | None:
+    png_path = GEOBOT_DIR / "susceptibilidad_overlay.png"
+    meta_path = GEOBOT_DIR / "susceptibilidad_overlay.json"
+    if not (png_path.exists() and meta_path.exists()):
+        return None
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    cfg = gee_rf.LAYER_CONFIGS["susceptibilidad"]
+    layer_obj = {
+        "key": "susceptibilidad",
+        "band": cfg["band"],
+        "name": cfg["name"],
+        "group": cfg["group"],
+        "url": "",
+        "overlay_url": "/api/v1/geobot/susceptibilidad-overlay.png",
+        "overlay_bounds": meta["bounds"],
+        "palette": [f"#{c}" for c in cfg["palette"]],
+        "min": cfg["min"],
+        "max": cfg["max"],
+        "min_label": cfg["min_label"],
+        "mid_label": cfg["mid_label"],
+        "max_label": cfg["max_label"],
+    }
+    return {
+        "mode": "local_raster_overlay",
+        "active_asset": gee_rf.STACK_ASSET_ID,
+        "cached_at": "",
+        "ttl_seconds": 86400,
+        "layer_key": "susceptibilidad",
+        "layer": layer_obj,
+        "layers": {"susceptibilidad": layer_obj},
+        "available_layers": [
+            {"key": k, "name": v["name"], "group": v["group"]}
+            for k, v in gee_rf.LAYER_CONFIGS.items()
+        ],
+    }
+
+
 @router.get("/tiles")
 def geobot_tiles(layer: str = "susceptibilidad", refresh: bool = False):
+    if layer == "susceptibilidad" and not refresh:
+        local_payload = _build_local_susceptibilidad_tiles_payload()
+        if local_payload is not None:
+            return local_payload
     try:
         return gee_rf.get_tile_layers(layer_key=layer, force_refresh=refresh)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:
+        if layer == "susceptibilidad":
+            local_payload = _build_local_susceptibilidad_tiles_payload()
+            if local_payload is not None:
+                return local_payload
         raise HTTPException(status_code=503, detail=str(exc))
 
 

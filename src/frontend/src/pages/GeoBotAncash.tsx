@@ -331,7 +331,7 @@ export function GeoBotAncash() {
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const baseLayerRef = useRef<L.TileLayer | null>(null);
-  const geeTileRef = useRef<L.TileLayer | null>(null);
+  const geeTileRef = useRef<L.Layer | null>(null);
   const provincesLayerRef = useRef<L.GeoJSON | null>(null);
   const blocksLayerRef = useRef<L.GeoJSON | null>(null);
   const samplesLayerRef = useRef<L.LayerGroup | null>(null);
@@ -649,9 +649,9 @@ export function GeoBotAncash() {
     };
   }, [handleEvaluatePoint]);
 
-  // Cargar bajo demanda la capa GEE seleccionada
+  // Cargar bajo demanda la capa GEE seleccionada (susceptibilidad siempre disponible vía overlay local)
   useEffect(() => {
-    if (status?.ee_initialized) {
+    if (geeLayer === "susceptibilidad" || status?.ee_initialized) {
       loadLayerTiles(geeLayer, false);
     }
   }, [status?.ee_initialized, geeLayer, loadLayerTiles]);
@@ -992,13 +992,25 @@ export function GeoBotAncash() {
       map.removeLayer(geeTileRef.current);
       geeTileRef.current = null;
     }
-    if (!activeTileLayer?.url) return;
-    geeTileRef.current = L.tileLayer(activeTileLayer.url, {
-      opacity,
-      maxNativeZoom: 16,
-      maxZoom: 22,
-      attribution: "Google Earth Engine · GeoBot Áncash",
-    }).addTo(map);
+    if (!activeTileLayer?.url && !activeTileLayer?.overlay_url) return;
+    if (activeTileLayer.overlay_url && activeTileLayer.overlay_bounds) {
+      geeTileRef.current = L.imageOverlay(
+        activeTileLayer.overlay_url,
+        activeTileLayer.overlay_bounds,
+        {
+          opacity,
+          interactive: false,
+          attribution: "Google Earth Engine · GeoBot Áncash",
+        }
+      ).addTo(map);
+    } else {
+      geeTileRef.current = L.tileLayer(activeTileLayer.url, {
+        opacity,
+        maxNativeZoom: 16,
+        maxZoom: 22,
+        attribution: "Google Earth Engine · GeoBot Áncash",
+      }).addTo(map);
+    }
     if (blocksLayerRef.current && map.hasLayer(blocksLayerRef.current)) blocksLayerRef.current.bringToFront();
     if (provincesLayerRef.current && map.hasLayer(provincesLayerRef.current)) provincesLayerRef.current.bringToFront();
   }, [activeTileLayer, opacity]);

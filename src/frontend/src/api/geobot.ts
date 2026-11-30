@@ -152,6 +152,8 @@ export interface GeobotTileLayer {
   name: string;
   group: string;
   url: string;
+  overlay_url?: string;
+  overlay_bounds?: [[number, number], [number, number]];
   palette: string[];
   min: number;
   max: number;

@@ -526,7 +526,8 @@ def init_ee(force: bool = False) -> tuple[bool, str | None]:
 def resolve_precomputed_asset(force_refresh: bool = False) -> str | None:
     global _RESOLVED_ASSET_ID, _ASSET_CHECKED_AT
     now = time.monotonic()
-    if not force_refresh and _ASSET_CHECKED_AT > 0 and (now - _ASSET_CHECKED_AT) < 600:
+    ttl = 600 if _RESOLVED_ASSET_ID else 30
+    if not force_refresh and _ASSET_CHECKED_AT > 0 and (now - _ASSET_CHECKED_AT) < ttl:
         return _RESOLVED_ASSET_ID
 
     ok, _ = init_ee()
