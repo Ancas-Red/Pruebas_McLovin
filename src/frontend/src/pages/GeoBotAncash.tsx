@@ -649,12 +649,10 @@ export function GeoBotAncash() {
     };
   }, [handleEvaluatePoint]);
 
-  // Cargar bajo demanda la capa GEE seleccionada (susceptibilidad siempre disponible vía overlay local)
+  // Cargar la capa seleccionada (todas las 18 capas tienen overlay local instantáneo sin gastar cuota GEE)
   useEffect(() => {
-    if (geeLayer === "susceptibilidad" || status?.ee_initialized) {
-      loadLayerTiles(geeLayer, false);
-    }
-  }, [status?.ee_initialized, geeLayer, loadLayerTiles]);
+    loadLayerTiles(geeLayer, false);
+  }, [geeLayer, loadLayerTiles]);
 
   // Cargar campana de variabilidad y dispersión real de muestras (0 EECU)
   useEffect(() => {

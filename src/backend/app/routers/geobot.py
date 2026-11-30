@@ -209,22 +209,50 @@ def geobot_susceptibilidad_overlay():
     return FileResponse(png_path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
-def _build_local_susceptibilidad_tiles_payload() -> dict | None:
-    png_path = GEOBOT_DIR / "susceptibilidad_overlay.png"
-    meta_path = GEOBOT_DIR / "susceptibilidad_overlay.json"
-    if not (png_path.exists() and meta_path.exists()):
+@router.get("/overlay/{layer_key}.png")
+def geobot_layer_overlay(layer_key: str):
+    """Sirve cualquier capa temática pre-renderizada (susceptibilidad o 17 variables) sin consumir cuota GEE."""
+    if layer_key not in gee_rf.LAYER_CONFIGS:
+        raise HTTPException(status_code=404, detail="Capa no encontrada")
+    png_path = (
+        GEOBOT_DIR / "susceptibilidad_overlay.png"
+        if layer_key == "susceptibilidad"
+        else GEOBOT_DIR / "overlays" / f"{layer_key}.png"
+    )
+    if not png_path.exists():
+        raise HTTPException(status_code=404, detail="Overlay local no encontrado")
+    return FileResponse(png_path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
+def _build_local_overlay_payload(layer_key: str) -> dict | None:
+    if layer_key not in gee_rf.LAYER_CONFIGS:
         return None
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    cfg = gee_rf.LAYER_CONFIGS["susceptibilidad"]
+    if layer_key == "susceptibilidad":
+        png_path = GEOBOT_DIR / "susceptibilidad_overlay.png"
+        meta_path = GEOBOT_DIR / "susceptibilidad_overlay.json"
+        if not (png_path.exists() and meta_path.exists()):
+            return None
+        bounds = json.loads(meta_path.read_text(encoding="utf-8"))["bounds"]
+    else:
+        png_path = GEOBOT_DIR / "overlays" / f"{layer_key}.png"
+        meta_path = GEOBOT_DIR / "overlays" / "overlays_meta.json"
+        if not (png_path.exists() and meta_path.exists()):
+            return None
+        meta_all = json.loads(meta_path.read_text(encoding="utf-8"))
+        if layer_key not in meta_all:
+            return None
+        bounds = meta_all[layer_key]["bounds"]
+
+    cfg = gee_rf.LAYER_CONFIGS[layer_key]
     layer_obj = {
-        "key": "susceptibilidad",
+        "key": layer_key,
         "band": cfg["band"],
         "name": cfg["name"],
         "group": cfg["group"],
         "url": "",
-        "overlay_url": "/api/v1/geobot/susceptibilidad-overlay.png",
-        "overlay_bounds": meta["bounds"],
-        "palette": [f"#{c}" for c in cfg["palette"]],
+        "overlay_url": f"/api/v1/geobot/overlay/{layer_key}.png",
+        "overlay_bounds": bounds,
+        "palette": [f"#{c}" if not c.startswith("#") else c for c in cfg["palette"]],
         "min": cfg["min"],
         "max": cfg["max"],
         "min_label": cfg["min_label"],
@@ -236,9 +264,9 @@ def _build_local_susceptibilidad_tiles_payload() -> dict | None:
         "active_asset": gee_rf.STACK_ASSET_ID,
         "cached_at": "",
         "ttl_seconds": 86400,
-        "layer_key": "susceptibilidad",
+        "layer_key": layer_key,
         "layer": layer_obj,
-        "layers": {"susceptibilidad": layer_obj},
+        "layers": {layer_key: layer_obj},
         "available_layers": [
             {"key": k, "name": v["name"], "group": v["group"]}
             for k, v in gee_rf.LAYER_CONFIGS.items()
@@ -248,8 +276,8 @@ def _build_local_susceptibilidad_tiles_payload() -> dict | None:
 
 @router.get("/tiles")
 def geobot_tiles(layer: str = "susceptibilidad", refresh: bool = False):
-    if layer == "susceptibilidad" and not refresh:
-        local_payload = _build_local_susceptibilidad_tiles_payload()
+    if not refresh:
+        local_payload = _build_local_overlay_payload(layer)
         if local_payload is not None:
             return local_payload
     try:
@@ -257,10 +285,9 @@ def geobot_tiles(layer: str = "susceptibilidad", refresh: bool = False):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:
-        if layer == "susceptibilidad":
-            local_payload = _build_local_susceptibilidad_tiles_payload()
-            if local_payload is not None:
-                return local_payload
+        local_payload = _build_local_overlay_payload(layer)
+        if local_payload is not None:
+            return local_payload
         raise HTTPException(status_code=503, detail=str(exc))
 
 
