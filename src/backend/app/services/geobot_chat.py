@@ -11,13 +11,25 @@ import os
 import threading
 import time
 from collections import defaultdict, deque
+from pathlib import Path
 from typing import Any
 
 DEFAULT_CHAT_MODEL = os.getenv("GEOBOT_CHAT_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
+ROOT = Path(__file__).resolve().parents[4]
+OPT16_AI_CONTEXT_PATH = ROOT / "data" / "processed" / "geobot" / "opt16" / "geobot_ai_context.json"
 
 _RATE_LOCK = threading.Lock()
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
 _MAX_REQ_PER_MIN = 20
+
+
+def _load_opt16_ai_context() -> dict[str, Any]:
+    if not OPT16_AI_CONTEXT_PATH.exists():
+        return {}
+    try:
+        return json.loads(OPT16_AI_CONTEXT_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
 
 
 def is_chat_configured() -> bool:
@@ -44,6 +56,7 @@ def _build_system_instruction(
     env = model_cache.get("environmental_summary") or {}
     top_vars = (model_cache.get("feature_importance") or [])[:6]
     top_str = ", ".join(f"{v['variable']} ({v['weight_pct']}%)" for v in top_vars)
+    ai_ctx = _load_opt16_ai_context()
 
     base = (
         "Eres GeoBot IA, el asistente científico y técnico en tiempo real de la plataforma web GeoBot Áncash "
@@ -54,26 +67,33 @@ def _build_system_instruction(
         "2. Basa TODAS tus cifras exclusivamente en los datos reales proporcionados abajo; nunca inventes números.\n"
         "3. Recuerda siempre que la susceptibilidad (0%–100%) es una estimación basada en condiciones ambientales y "
         "espaciales, NO una prueba decisiva ni verificación oficial (requiere comprobación en campo; margen de error "
-        "~4,1% en validación espacial).\n"
-        "4. Sé conciso (máximo 2–3 párrafos cortos o viñetas claras), útil y orientado a resolver la duda del usuario.\n\n"
-        "DATOS REALES DEL MODELO ACTIVO (170 OEFA · BALANCEO 1:1 · EPSG:32718 · 30 m):\n"
-        f"- Algoritmo: smileRandomForest (100 árboles, 17 variables, variablesPerSplit=4, minLeafPopulation=2, bootstrap ~63,2%).\n"
+        "~4,1% en validación espacial GEE).\n"
+        "4. Diferencia siempre entre presencia confirmada de un botadero (registro OEFA) y susceptibilidad espacial relativa.\n"
+        "5. No confundas importancia por permutación (Dev CV5) con importancia Gini (MDI).\n"
+        "6. Sé conciso (máximo 2–3 párrafos cortos o viñetas claras), útil y orientado a resolver la duda del usuario.\n\n"
+        "DATOS REALES DEL MODELO ACTIVO OPT16 (16 VARIABLES · 170 OEFA · BALANCEO 1:1 · EPSG:32718 · 30 m):\n"
+        "- Algoritmo: smileRandomForest (100 árboles, 16 variables activas, variablesPerSplit=4, minLeafPopulation=2, bootstrap ~63,2%).\n"
+        "- Depuración OPT16 vs REF17 (17V): se eliminaron NDBI (r=0.9778 con BSI) y Anom_Termica regional (r=1.0 con LST_C) del RF "
+        "(se mantienen en el visor solo como capas informativas fuera del RF), y se incorporó Cob_Disp_Adec "
+        "(cobertura distrital de disposición adecuada de residuos sólidos, MINAM 2023). Colinealidad resuelta: VIF máximo ∞ → 2.93.\n"
         f"- Muestras: {ds.get('oefa_botaderos', 170)} botaderos OEFA (Clase 1) + 170 pseudoausencias (Clase 0, buffer 1 km) = 340 muestras.\n"
-        f"- Validación espacial independiente (98 bloques de 25x25 km; 267 Train / 73 Test): "
-        f"ROC-AUC = {metrics.get('roc_auc', 0.9959)}, Exactitud = {metrics.get('accuracy_pct', 95.89)}%, "
+        f"- Validación espacial GEE smileRF (65 bloques de 25×25 km; 267 Train / 73 Test histórico): "
+        f"ROC-AUC = {metrics.get('roc_auc', 0.9955)}, Exactitud = {metrics.get('accuracy_pct', 95.89)}%, "
         f"Kappa = {metrics.get('kappa', 0.9179)}, Precisión = {metrics.get('precision_pct', 100)}%, "
         f"Recall = {metrics.get('recall_pct', 92.31)}%, F1 = {metrics.get('f1_pct', 96.0)}%.\n"
-        f"- Campana de variabilidad (340 muestras): Botaderos C1 = 78,01% ± 14,35%, No-Botadero C0 = 17,72% ± 14,99%, "
-        f"d de Cohen = 4,11 (4,47 en Test), solapamiento = 4,0% (2,1% en Test).\n"
-        f"- Variables más influyentes (reducción de impureza de Gini G = 1 - (p0^2 + p1^2)): {top_str}.\n"
-        f"- Orden real en los 100 árboles (r = 0,853): Dist_Vias aparece en 99/100 árboles y 20/100 en la raíz; "
-        f"Densidad_Pob no se pregunta en 93/100 árboles, Uso_Suelo en 82/100 y Delta_Pob en 74/100.\n"
+        "- Validación cruzada Python equivalente (OPT16): Hist73 Acc = 97,26% (ROC-AUC 0,9970), "
+        "Dev CV5 ROC-AUC = 0,9411, Full CV5 ROC-AUC = 0,9527, Nested Spatial CV 5×4 ROC-AUC = 0,9497.\n"
+        f"- Variables más influyentes en OPT16: {top_str}.\n"
         f"- Hallazgos ambientales: {env.get('oefa_lt_500m_water', 100)} de 170 botaderos OEFA ({env.get('oefa_lt_500m_water_pct', 58.82)}%) "
         f"están a < 500 m de agua; mediana LST Áncash = {env.get('lst_median_ancash_c', 28.26)} °C, LST media OEFA = {env.get('lst_oefa_mean_c', 29.32)} °C.\n"
-        "- Funciones de la web: Exploración (Punto WGS84/UTM 18S, Radio, Polígono, 18 capas GEE, 4 líneas punteadas a vía/agua/CCPP/OEFA), "
-        "Descargas SIG en EPSG:32718 arriba a la derecha (GeoPackage .gpkg, Shapefile .zip, GeoJSON y GeoTIFF .tif), "
-        "Validación (Campana, ROC, Matriz), Modelo IA (Gini, orden real, 100 árboles, glosario) y Metodología (Fechas y Deltas 2020->2025).\n"
+        "- Funciones de la web: Exploración (Punto WGS84/UTM 18S, Radio, Polígono, 16 capas activas OPT16 + 2 informativas NDBI/Anom_Termica, "
+        "4 líneas punteadas a vía/agua/CCPP/OEFA), Descargas SIG en EPSG:32718 (GeoPackage .gpkg, Shapefile .zip, GeoJSON y GeoTIFF .tif), "
+        "Validación (protocolos Hist73/Dev CV5/Full CV5/Nested 5×4 y comparador de modelos), Modelo IA (Permutación vs Gini, VIF ∞→2.93, "
+        "8 algoritmos, 100 árboles OPT16), Metodología (catálogo de 33 variables) y Experimentos (1 055 configuraciones únicas, 8 algoritmos, Pareto).\n"
     )
+
+    if ai_ctx:
+        base += "\nCONTEXTO VERIFICADO OPT16 (geobot_ai_context.json):\n" + json.dumps(ai_ctx, ensure_ascii=False) + "\n"
 
     if eval_context and isinstance(eval_context, dict) and eval_context.get("has_data"):
         compact = {

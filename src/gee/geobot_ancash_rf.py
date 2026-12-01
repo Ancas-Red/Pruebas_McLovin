@@ -1,9 +1,9 @@
-"""Motor Python de Google Earth Engine para GeoBot Áncash (17 variables + Random Forest 100 árboles).
+"""Motor Python de Google Earth Engine para GeoBot Áncash OPT16 (16 variables + Random Forest 100 árboles).
 
-Usa directamente las 7 capas oficiales cargadas en `projects/geobot-ancash-2026/assets/`
-(incluyendo los 170 botaderos OEFA validados en Áncash) con balanceo 1:1 dinámico,
-partición por bloques espaciales de 25 km × 25 km (EPSG:32718) y arquitectura híbrida
-para proteger la cuota EECU del proyecto Cloud.
+Usa el Asset definitivo OPT16 (`GeoBot_Ancash_OPT16_Definitivo_Stack_30m_v2`) o, en respaldo,
+las 15 bandas del stack `GeoBot_Ancash_17Vars_Stack_30m_v170` + `Cob_Disp_Adec` desde
+`11_distritos_gestion_rrss_ancash_minam2023`, manteniendo `NDBI` y `Anom_Termica` como
+capas informativas (`used_in_rf=False`) fuera del Random Forest.
 """
 
 from __future__ import annotations
@@ -37,11 +37,17 @@ ASSETS_PREFIX = os.getenv(
 if ASSETS_PREFIX and not ASSETS_PREFIX.endswith("/"):
     ASSETS_PREFIX += "/"
 
+MODEL_VERSION = "OPT16"
+STACK_ASSET_OPT16_ID = os.getenv(
+    "GEOBOT_OPT16_STACK_ASSET_ID",
+    f"projects/{GEE_PROJECT_ID}/assets/experimental_v33/GeoBot_Ancash_OPT16_Definitivo_Stack_30m_v2",
+).strip()
 STACK_ASSET_ID = os.getenv(
     "GEOBOT_STACK_ASSET_ID",
     f"projects/{GEE_PROJECT_ID}/assets/GeoBot_Ancash_17Vars_Stack_30m_v170",
 ).strip()
 FALLBACK_STACK_ASSET_ID = f"projects/{GEE_PROJECT_ID}/assets/GeoBot_Ancash_17Vars_Stack_30m"
+DISTRITOS_RRSS_ASSET_ID = f"projects/{GEE_PROJECT_ID}/assets/experimental_v33/11_distritos_gestion_rrss_ancash_minam2023"
 # 0 = balanceo 1:1 dinámico (170 OEFA vs 170 pseudoausencias)
 DEFAULT_BG_POINTS = int(os.getenv("GEOBOT_BACKGROUND_POINTS", "0"))
 
@@ -56,12 +62,10 @@ ASSET_NAMES = {
     "vias": "07_red_vial_osm_ancash",
 }
 
-BANDAS_MODELO = [
+BANDAS_OPT16 = [
     "NDVI",
-    "NDBI",
     "BSI",
     "LST_C",
-    "Anom_Termica",
     "Pendiente",
     "Elevacion",
     "Dist_Vias",
@@ -74,7 +78,10 @@ BANDAS_MODELO = [
     "Delta_BSI",
     "Delta_LST",
     "Delta_Pob",
+    "Cob_Disp_Adec",
 ]
+BANDAS_INFORMATIVAS = ["NDBI", "Anom_Termica"]
+BANDAS_MODELO = BANDAS_OPT16
 
 VARIABLES_PROVENANCE = [
     {
@@ -213,6 +220,14 @@ VARIABLES_PROVENANCE = [
         "resolucion": "100 m (EPSG:32718)",
         "formula_o_delta": "Densidad_Pob(2025) − Densidad_Pob(2020) · Positivo = expansión demográfica",
     },
+    {
+        "variable": "Cob_Disp_Adec",
+        "grupo": "Gestión municipal (MINAM / SIGERSOL)",
+        "fuente": "MINAM / SIGERSOL 2023 (11_distritos_gestion_rrss_ancash_minam2023)",
+        "periodo": "Reporte distrital vigente 2023",
+        "resolucion": "Nivel distrital rasterizado a 30 m (EPSG:32718)",
+        "formula_o_delta": "Porcentaje de residuos sólidos con disposición final adecuada (%)",
+    },
 ]
 
 NOMBRES_DW = {
@@ -273,11 +288,11 @@ PALETA_DW = {
 PALETA_LST_ANOM = {"min": -5, "max": 10, "palette": ["#2c7bb6", "#ffffbf", "#d7191c"]}
 PALETA_HIDRICA = {"min": 0, "max": 5000, "palette": ["#08519c", "#6baed6", "#eff3ff"]}
 
-# Configuración de las 18 capas raster del Asset (Susceptibilidad + 17 variables predictoras)
+# Configuración de capas raster del visor (Susceptibilidad OPT16 + 16 predictoras RF + 2 informativas)
 LAYER_CONFIGS: dict[str, dict[str, Any]] = {
     "susceptibilidad": {
         "band": "Susceptibilidad",
-        "name": "Susceptibilidad a botaderos (RF 17 vars)",
+        "name": "Susceptibilidad a botaderos (RF OPT16 · 16 vars)",
         "group": "Resultado del modelo",
         "min": 0.0,
         "max": 1.0,
@@ -285,6 +300,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "0% Muy baja",
         "mid_label": "50% Umbral",
         "max_label": "100% Muy alta",
+        "used_in_rf": True,
     },
     "ndvi": {
         "band": "NDVI",
@@ -296,10 +312,11 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "-0.2 (Sin veg.)",
         "mid_label": "0.3",
         "max_label": "0.8 (Densa)",
+        "used_in_rf": True,
     },
     "ndbi": {
         "band": "NDBI",
-        "name": "02 · NDBI (Área construida S2 2025)",
+        "name": "02 · NDBI (Área construida S2 2025 · Informativa)",
         "group": "Espectrales (Sentinel-2)",
         "min": -0.5,
         "max": 0.5,
@@ -307,6 +324,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "-0.5 (Veg.)",
         "mid_label": "0.0",
         "max_label": "+0.5 (Urbano/Exp.)",
+        "used_in_rf": False,
     },
     "bsi": {
         "band": "BSI",
@@ -318,6 +336,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "-0.5 (Cubierto)",
         "mid_label": "0.0",
         "max_label": "+0.5 (Suelo desnudo)",
+        "used_in_rf": True,
     },
     "lst_c": {
         "band": "LST_C",
@@ -329,10 +348,11 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "0 °C",
         "mid_label": "22.5 °C",
         "max_label": "45 °C",
+        "used_in_rf": True,
     },
     "anom_termica": {
         "band": "Anom_Termica",
-        "name": "05 · Anomalía térmica LST (°C)",
+        "name": "05 · Anomalía térmica LST (°C · Informativa)",
         "group": "Térmicas (Landsat 8/9)",
         "min": -5,
         "max": 10,
@@ -340,6 +360,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "-5 °C (Frío)",
         "mid_label": "+2.5 °C",
         "max_label": "+10 °C (Cálido)",
+        "used_in_rf": False,
     },
     "pendiente": {
         "band": "Pendiente",
@@ -351,6 +372,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "0° (Plano)",
         "mid_label": "30°",
         "max_label": "60° (Escarpado)",
+        "used_in_rf": True,
     },
     "elevacion": {
         "band": "Elevacion",
@@ -362,6 +384,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "0 m",
         "mid_label": "3 000 m",
         "max_label": "6 000 m",
+        "used_in_rf": True,
     },
     "dist_vias": {
         "band": "Dist_Vias",
@@ -373,6 +396,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "0 m (Junto a vía)",
         "mid_label": "5 000 m",
         "max_label": ">= 10 000 m",
+        "used_in_rf": True,
     },
     "dist_ccpp": {
         "band": "Dist_CCPP",
@@ -384,6 +408,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "0 m (Cerca CCPP)",
         "mid_label": "7 500 m",
         "max_label": ">= 15 000 m",
+        "used_in_rf": True,
     },
     "dist_hidrica": {
         "band": "Dist_Hidrica",
@@ -395,6 +420,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "0 m (Cauce)",
         "mid_label": "2 500 m",
         "max_label": ">= 5 000 m",
+        "used_in_rf": True,
     },
     "densidad_pob": {
         "band": "Densidad_Pob",
@@ -406,6 +432,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "0 hab/ha",
         "mid_label": "25 hab/ha",
         "max_label": ">= 50 hab/ha",
+        "used_in_rf": True,
     },
     "pob_influencia_1km": {
         "band": "Pob_Influencia_1km",
@@ -417,6 +444,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "0 hab",
         "mid_label": "25 hab",
         "max_label": ">= 50 hab",
+        "used_in_rf": True,
     },
     "uso_suelo": {
         "band": "Uso_Suelo",
@@ -428,6 +456,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "0 Agua",
         "mid_label": "4 Cultivos",
         "max_label": "8 Nieve",
+        "used_in_rf": True,
     },
     "delta_ndvi": {
         "band": "Delta_NDVI",
@@ -439,6 +468,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "-0.4 (Pérdida veg.)",
         "mid_label": "0.0",
         "max_label": "+0.4 (Ganancia)",
+        "used_in_rf": True,
     },
     "delta_bsi": {
         "band": "Delta_BSI",
@@ -450,6 +480,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "-0.4 (Menos suelo)",
         "mid_label": "0.0",
         "max_label": "+0.4 (Más suelo/res.)",
+        "used_in_rf": True,
     },
     "delta_lst": {
         "band": "Delta_LST",
@@ -461,6 +492,7 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "-10 °C",
         "mid_label": "0 °C",
         "max_label": "+10 °C",
+        "used_in_rf": True,
     },
     "delta_pob": {
         "band": "Delta_Pob",
@@ -472,6 +504,19 @@ LAYER_CONFIGS: dict[str, dict[str, Any]] = {
         "min_label": "-20 hab",
         "mid_label": "0",
         "max_label": "+20 hab",
+        "used_in_rf": True,
+    },
+    "cob_disp_adec": {
+        "band": "Cob_Disp_Adec",
+        "name": "18 · Cobertura disposición adecuada RR.SS. (%)",
+        "group": "Gestión municipal (MINAM 2023)",
+        "min": 0,
+        "max": 100,
+        "palette": ["#d73027", "#fee08b", "#1a9850"],
+        "min_label": "0% (Sin cob.)",
+        "mid_label": "50%",
+        "max_label": "100% (Adecuada)",
+        "used_in_rf": True,
     },
 }
 
@@ -534,7 +579,7 @@ def resolve_precomputed_asset(force_refresh: bool = False) -> str | None:
     if not ok:
         return None
     ee = _import_ee()
-    candidates = [STACK_ASSET_ID]
+    candidates = [STACK_ASSET_OPT16_ID, STACK_ASSET_ID]
     if FALLBACK_STACK_ASSET_ID not in candidates:
         candidates.append(FALLBACK_STACK_ASSET_ID)
 
@@ -559,9 +604,12 @@ def get_ee_status() -> dict[str, Any]:
     ok, err = init_ee()
     asset_id = resolve_precomputed_asset() if ok else None
     return {
+        "model_version": MODEL_VERSION,
+        "n_variables": len(BANDAS_OPT16),
         "project_id": GEE_PROJECT_ID,
         "assets_prefix": ASSETS_PREFIX,
-        "configured_stack_asset": STACK_ASSET_ID,
+        "configured_stack_asset": STACK_ASSET_OPT16_ID,
+        "fallback_stack_asset": STACK_ASSET_ID,
         "ee_initialized": ok,
         "ee_error": err,
         "precomputed_asset_ready": bool(asset_id),
@@ -831,6 +879,15 @@ def build_feature_stack_and_training(background_points: int = DEFAULT_BG_POINTS)
     delta_pob = pop_ghsl.subtract(pop_ghsl_2020).rename("Delta_Pob")
     pop_influencia_1km = pop_ghsl.focalMean(radius=10, units="pixels").rename("Pob_Influencia_1km")
 
+    dist_rrss = ee.FeatureCollection(DISTRITOS_RRSS_ASSET_ID)
+    cob_disp_adec = (
+        dist_rrss.reduceToImage(["cob_disp_p"], ee.Reducer.first())
+        .unmask(0)
+        .toFloat()
+        .rename("Cob_Disp_Adec")
+        .clip(geom_ancash)
+    )
+
     raster_variables = ee.Image.cat(
         [
             ndvi,
@@ -850,8 +907,10 @@ def build_feature_stack_and_training(background_points: int = DEFAULT_BG_POINTS)
             delta_bsi,
             delta_lst,
             delta_pob,
+            cob_disp_adec,
         ]
     ).toFloat()
+    raster_opt16 = raster_variables.select(BANDAS_OPT16)
 
     # Muestreo balanceado 1:1 (170 OEFA vs 170 pseudoausencias) y partición espacial 25 km
     puntos_positivos = botaderos_oefa.map(
@@ -874,7 +933,7 @@ def build_feature_stack_and_training(background_points: int = DEFAULT_BG_POINTS)
         region=area_no_botadero, points=n_fondo, seed=42, maxError=50
     ).map(lambda f: f.set({"clase": 0, "nombre": "Pseudoausencia (No-Botadero)"}))
 
-    muestras_pos = raster_variables.sampleRegions(
+    muestras_pos = raster_opt16.sampleRegions(
         collection=puntos_positivos,
         properties=["clase", "nombre", "provincia", "distrito", "anio"],
         projection=proj_utm18s,
@@ -882,7 +941,7 @@ def build_feature_stack_and_training(background_points: int = DEFAULT_BG_POINTS)
         tileScale=16,
         geometries=True,
     )
-    muestras_comp = raster_variables.sampleRegions(
+    muestras_comp = raster_opt16.sampleRegions(
         collection=puntos_comparacion,
         properties=["clase", "nombre"],
         projection=proj_utm18s,
@@ -906,16 +965,16 @@ def build_feature_stack_and_training(background_points: int = DEFAULT_BG_POINTS)
 
     rf_clasificador = ee.Classifier.smileRandomForest(
         numberOfTrees=100, variablesPerSplit=4, minLeafPopulation=2, seed=42
-    ).train(features=train_set, classProperty="clase", inputProperties=BANDAS_MODELO)
+    ).train(features=train_set, classProperty="clase", inputProperties=BANDAS_OPT16)
 
     rf_prob = (
         ee.Classifier.smileRandomForest(numberOfTrees=100, variablesPerSplit=4, minLeafPopulation=2, seed=42)
         .setOutputMode("MULTIPROBABILITY")
-        .train(features=train_set, classProperty="clase", inputProperties=BANDAS_MODELO)
+        .train(features=train_set, classProperty="clase", inputProperties=BANDAS_OPT16)
     )
 
     mapa_susceptibilidad = (
-        raster_variables.classify(rf_prob).arrayGet([1]).rename("Susceptibilidad").clip(geom_ancash).toFloat()
+        raster_opt16.classify(rf_prob).arrayGet([1]).rename("Susceptibilidad").clip(geom_ancash).toFloat()
     )
     full_stack = ee.Image.cat([mapa_susceptibilidad, raster_variables]).toFloat()
 
@@ -959,8 +1018,22 @@ def _get_session_pipeline() -> dict[str, Any]:
 def get_active_stack_image():
     ee = _import_ee()
     asset_id = resolve_precomputed_asset()
+    if asset_id == STACK_ASSET_OPT16_ID:
+        opt16_img = ee.Image(asset_id)
+        susc_band = opt16_img.select(["Susceptibilidad_OPT16"], ["Susceptibilidad"])
+        # Adjunta NDBI y Anom_Termica del stack base únicamente como capas informativas (used_in_rf=False)
+        info_bands = ee.Image(STACK_ASSET_ID).select(BANDAS_INFORMATIVAS)
+        return ee.Image.cat([susc_band, opt16_img.select(BANDAS_OPT16), info_bands]).toFloat(), "precomputed_asset", asset_id
     if asset_id:
-        return ee.Image(asset_id), "precomputed_asset", asset_id
+        base_img = ee.Image(asset_id)
+        dist_rrss = ee.FeatureCollection(DISTRITOS_RRSS_ASSET_ID)
+        cob_disp_adec = (
+            dist_rrss.reduceToImage(["cob_disp_p"], ee.Reducer.first())
+            .unmask(0)
+            .toFloat()
+            .rename("Cob_Disp_Adec")
+        )
+        return base_img.addBands(cob_disp_adec, overwrite=True).toFloat(), "precomputed_asset", asset_id
     pipe = _get_session_pipeline()
     return pipe["full_stack"], "gee_live_on_the_fly", None
 
@@ -1204,6 +1277,7 @@ def build_and_save_model_cache(
             "Pagarin según Resolución N.° 00037-2026-OEFA/DSIS, más Botadero Yanaco en Huaylas)."
         ),
         "model_config": {
+            "model_version": MODEL_VERSION,
             "algorithm": "smileRandomForest",
             "number_of_trees": 100,
             "variables_per_split": 4,
@@ -1321,6 +1395,7 @@ def get_tile_layers(layer_key: str = "susceptibilidad", force_refresh: bool = Fa
             "band": cfg["band"],
             "name": cfg["name"],
             "group": cfg["group"],
+            "used_in_rf": cfg.get("used_in_rf", True),
             "url": map_id["tile_fetcher"].url_format,
             "palette": cfg["palette"],
             "min": cfg["min"],
@@ -1332,7 +1407,7 @@ def get_tile_layers(layer_key: str = "susceptibilidad", force_refresh: bool = Fa
         _LAYER_TILES_CACHE[key] = (now, layer_payload)
 
     available = [
-        {"key": k, "name": v["name"], "group": v["group"]}
+        {"key": k, "name": v["name"], "group": v["group"], "used_in_rf": v.get("used_in_rf", True)}
         for k, v in LAYER_CONFIGS.items()
     ]
     return {
@@ -1476,12 +1551,16 @@ def get_raster_download_url(layer_key: str = "susceptibilidad", scale: int = 100
 
 def _round_vars(vals: dict[str, Any]) -> dict[str, float | None]:
     cleaned: dict[str, float | None] = {}
-    for band in BANDAS_MODELO:
+    for band in BANDAS_OPT16:
         raw = vals.get(band)
         if raw is None or (isinstance(raw, float) and math.isnan(raw)):
             cleaned[band] = None
         else:
             cleaned[band] = round(float(raw), 4)
+    for band in BANDAS_INFORMATIVAS:
+        if band in vals:
+            raw = vals.get(band)
+            cleaned[band] = None if raw is None or (isinstance(raw, float) and math.isnan(raw)) else round(float(raw), 4)
     return cleaned
 
 

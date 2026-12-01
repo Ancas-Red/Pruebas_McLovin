@@ -13,6 +13,8 @@ export interface GeobotStatus {
   cache_source: string | null;
   trees_synced: boolean;
   trees_available: number;
+  model_version?: string;
+  n_variables?: number;
   samples_ready?: boolean;
   blocks_ready?: boolean;
   public_readonly?: boolean;
@@ -151,6 +153,7 @@ export interface GeobotTileLayer {
   band: string;
   name: string;
   group: string;
+  used_in_rf?: boolean;
   url: string;
   overlay_url?: string;
   overlay_bounds?: [[number, number], [number, number]];
@@ -170,7 +173,7 @@ export interface GeobotTilesResponse {
   layer_key: string;
   layer: GeobotTileLayer;
   layers: Record<string, GeobotTileLayer>;
-  available_layers: { key: string; name: string; group: string }[];
+  available_layers: { key: string; name: string; group: string; used_in_rf?: boolean }[];
 }
 
 export interface NearestDistanceLink {
@@ -191,6 +194,8 @@ export interface GeobotEvalResult {
   area_km2?: number;
   radius_m?: number | null;
   mode: string;
+  model_version?: string;
+  n_variables?: number;
   active_asset: string | null;
   has_data: boolean;
   in_ancash?: boolean;
@@ -398,3 +403,202 @@ export const sendGeobotChat = (body: {
     method: "POST",
     body: JSON.stringify(body),
   });
+
+// ==================== NUEVOS ENDPOINTS OPT16 / EXPERIMENTOS ====================
+
+export type ModelStatus =
+  | "OPERATIVO_EN_RAILWAY"
+  | "CANDIDATO_RESPALDO_EVALUADO"
+  | "CANDIDATO_PRIORITARIO_PENDIENTE_01DIC"
+  | "EXPERIMENTAL_EVALUADO";
+
+export interface ModelRegistryEntry {
+  id: "REF17" | "OPT16" | "ATL17" | "E04" | "A0434" | "E34" | string;
+  nombre: string;
+  n_vars: number;
+  estado: ModelStatus;
+  motor_oficial: string;
+  asset_gee: string | null;
+  cumple_ga144_grupos: boolean;
+  notas: string;
+}
+
+export interface ModelRegistryResponse {
+  version_paquete: string;
+  fecha_generacion: string;
+  proyecto_gee: string;
+  modelos: ModelRegistryEntry[];
+}
+
+export interface VariableCatalogItem {
+  N: number;
+  Nombre_Tecnico: string;
+  Nombre_Descriptivo: string;
+  Categoria: string;
+  Definicion: string;
+  Unidad: string;
+  Fuente: string;
+  ID_Producto: string;
+  Periodo: string;
+  Resolucion_Nativa: string;
+  Resolucion_Procesamiento: string;
+  Formula: string;
+  Procedimiento_Calculo: string;
+  Justificacion_Ambiental: string;
+  Limitaciones: string;
+  Importancia_Permutacion_OPT16: number | null;
+  Frecuencia_Top50_de_1000: number | null;
+  Estado_General: string;
+  En_REF17: boolean;
+  En_E04: boolean;
+  En_OPT16: boolean;
+  En_ATL17_Propuesto: boolean;
+  En_A0434: boolean;
+}
+
+export interface VariableCatalogResponse {
+  total_candidatas_evaluadas: number;
+  total_propuestas_pendientes: number;
+  variables: VariableCatalogItem[];
+}
+
+export interface ExperimentRow {
+  id: string;
+  lote: "50_Iniciales" | "1000_Avanzadas" | "5_Optimizacion_E04" | string;
+  n_vars: number;
+  cv_rocauc: number;
+  cv_f1: number;
+  cv_error: number;
+  pareto: boolean;
+}
+
+export interface ExperimentsSummaryResponse {
+  resumen_global: {
+    provincias: number;
+    botaderos_oefa: number;
+    pseudoausencias: number;
+    muestras_totales: number;
+    train: number;
+    test_historico: number;
+    bloques_25km: number;
+    variables_originales: number;
+    variables_candidatas: number;
+    variables_propuestas_pendientes: number;
+    configuraciones_iniciales: number;
+    configuraciones_avanzadas: number;
+    configuraciones_e04_nuevas: number;
+    configuraciones_unicas_totales: number;
+    algoritmos_evaluados: number;
+    evaluaciones_finalistas_x_algos: number;
+    modelos_comparacion_equivalente: number;
+    variantes_e04: number;
+  };
+  configuraciones_1055: ExperimentRow[];
+}
+
+export interface AlgorithmEvalRow {
+  Rank_80: number;
+  Finalista: string;
+  N_Vars: number;
+  Algoritmo: string;
+  Dev_ROCAUC: number;
+  Dev_Error_Rate: number;
+  Full_ROCAUC: number;
+  Full_ROCAUC_SD: number;
+  Full_PRAUC: number;
+  Full_Error_Rate: number;
+  Full_F1: number;
+  Full_BalAcc: number;
+  Full_Kappa: number;
+  Full_MCC: number;
+}
+
+export interface AlgorithmComparisonResponse {
+  total_evaluaciones: number;
+  algoritmos: number;
+  finalistas: number;
+  evaluaciones: AlgorithmEvalRow[];
+}
+
+export interface CollinearityResponse {
+  pares_criticos_eliminados: {
+    par: [string, string];
+    pearson_r: number;
+    accion: string;
+  }[];
+  resumen_antes_despues: Record<
+    string,
+    {
+      max_pearson_abs: number | null;
+      max_vif: number | null;
+      nota_vif: string;
+    }
+  >;
+  vif_individual: {
+    Variable: string;
+    VIF_E04_18V: number | null;
+    VIF_OPT16_16V: string;
+  }[];
+}
+
+export interface ProtocolGeeMetric {
+  accuracy: number;
+  error_rate: number;
+  roc_auc: number;
+  f1: number;
+  kappa: number;
+  precision: number;
+  recall: number;
+  specificity: number;
+  cm: number[][];
+  fuente: string;
+}
+
+export interface ProtocolPythonMetric {
+  N_Vars: number | null;
+  Hist73_ROCAUC: number | null;
+  Hist73_Acc: number | null;
+  Hist73_Error: number | null;
+  Hist73_F1: number | null;
+  Hist73_Kappa: number | null;
+  Hist73_MCC: number | null;
+  Hist73_Sens: number | null;
+  Hist73_Spec: number | null;
+  Hist73_PRAUC: number | null;
+  Hist73_BalAcc: number | null;
+  Hist73_CM: string | null;
+  DevCV5_ROCAUC: number | null;
+  FullCV5_ROCAUC: number | null;
+  Nested5x4_ROCAUC: number | null;
+  Nested5x4_Error: number | null;
+  Nested5x4_SD: number | null;
+  Max_VIF: number | null;
+  Max_Corr_Abs: number | null;
+  Runtime_s: number | null;
+}
+
+export interface ModelMetricsProtocolsResponse {
+  nota_rigor: string;
+  particion: {
+    total: number;
+    presencias: number;
+    pseudoausencias: number;
+    train: number;
+    test_historico: number;
+    bloques_25km_total: number;
+    bloques_train: number;
+    bloques_test: number;
+  };
+  motores_separados: {
+    GEE_smileRandomForest: Record<string, ProtocolGeeMetric | null>;
+    Python_local_RF_equivalente: Record<string, ProtocolPythonMetric | null>;
+  };
+  curvas_roc_test_historico_python: Record<string, { fpr: number; tpr: number }[]>;
+}
+
+export const fetchGeobotModelRegistry = () => reqJson<ModelRegistryResponse>("/models/registry");
+export const fetchGeobotExperimentsSummary = () => reqJson<ExperimentsSummaryResponse>("/experiments/summary");
+export const fetchGeobotAlgorithms = () => reqJson<AlgorithmComparisonResponse>("/experiments/algorithms");
+export const fetchGeobotVariableCatalog = () => reqJson<VariableCatalogResponse>("/variables/catalog");
+export const fetchGeobotCollinearity = () => reqJson<CollinearityResponse>("/collinearity");
+export const fetchGeobotMetricsProtocols = () => reqJson<ModelMetricsProtocolsResponse>("/metrics/protocols");

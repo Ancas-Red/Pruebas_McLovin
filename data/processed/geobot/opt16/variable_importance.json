@@ -1,0 +1,436 @@
+{
+  "advertencia_metodologica": "No mezclar ni equiparar importancia por permutación (Dev CV5) con importancia Gini (MDI).",
+  "OPT16_permutacion_dev_cv5": [
+    {
+      "Variable": "Dist_Vias",
+      "PermImp_DevCV5": 0.19417
+    },
+    {
+      "Variable": "Pob_Influencia_1km",
+      "PermImp_DevCV5": 0.01589
+    },
+    {
+      "Variable": "Elevacion",
+      "PermImp_DevCV5": 0.01416
+    },
+    {
+      "Variable": "Pendiente",
+      "PermImp_DevCV5": 0.00765
+    },
+    {
+      "Variable": "NDVI",
+      "PermImp_DevCV5": 0.00735
+    },
+    {
+      "Variable": "Cob_Disp_Adec",
+      "PermImp_DevCV5": 0.00643
+    },
+    {
+      "Variable": "Dist_CCPP",
+      "PermImp_DevCV5": 0.00606
+    },
+    {
+      "Variable": "Dist_Hidrica",
+      "PermImp_DevCV5": 0.00407
+    },
+    {
+      "Variable": "BSI",
+      "PermImp_DevCV5": 0.00122
+    },
+    {
+      "Variable": "Uso_Suelo",
+      "PermImp_DevCV5": 0.00091
+    },
+    {
+      "Variable": "Delta_LST",
+      "PermImp_DevCV5": 0.00087
+    },
+    {
+      "Variable": "Delta_Pob",
+      "PermImp_DevCV5": 0.00077
+    },
+    {
+      "Variable": "Delta_NDVI",
+      "PermImp_DevCV5": 0.0007
+    },
+    {
+      "Variable": "Densidad_Pob",
+      "PermImp_DevCV5": 0.00066
+    },
+    {
+      "Variable": "Delta_BSI",
+      "PermImp_DevCV5": -0.00055
+    },
+    {
+      "Variable": "LST_C",
+      "PermImp_DevCV5": -0.00077
+    }
+  ],
+  "OPT16_y_REF17_gini_vs_permutacion": [
+    {
+      "Modelo": "REF17",
+      "Variable": "NDVI",
+      "Importancia_Gini_MDI": 0.02998,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "NDBI",
+      "Importancia_Gini_MDI": 0.0697,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "BSI",
+      "Importancia_Gini_MDI": 0.05386,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "LST_C",
+      "Importancia_Gini_MDI": 0.02066,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Anom_Termica",
+      "Importancia_Gini_MDI": 0.01853,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Pendiente",
+      "Importancia_Gini_MDI": 0.04165,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Elevacion",
+      "Importancia_Gini_MDI": 0.11571,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Dist_Vias",
+      "Importancia_Gini_MDI": 0.32304,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Dist_CCPP",
+      "Importancia_Gini_MDI": 0.084,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Dist_Hidrica",
+      "Importancia_Gini_MDI": 0.02447,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Densidad_Pob",
+      "Importancia_Gini_MDI": 0.025,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Pob_Influencia_1km",
+      "Importancia_Gini_MDI": 0.08552,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Uso_Suelo",
+      "Importancia_Gini_MDI": 0.00739,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Delta_NDVI",
+      "Importancia_Gini_MDI": 0.03725,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Delta_BSI",
+      "Importancia_Gini_MDI": 0.02926,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Delta_LST",
+      "Importancia_Gini_MDI": 0.01976,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "REF17",
+      "Variable": "Delta_Pob",
+      "Importancia_Gini_MDI": 0.01421,
+      "Importancia_Permutacion_DevCV5": NaN
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "NDVI",
+      "Importancia_Gini_MDI": 0.03605,
+      "Importancia_Permutacion_DevCV5": 0.00735
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "BSI",
+      "Importancia_Gini_MDI": 0.05629,
+      "Importancia_Permutacion_DevCV5": 0.00122
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "LST_C",
+      "Importancia_Gini_MDI": 0.02085,
+      "Importancia_Permutacion_DevCV5": -0.00077
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Pendiente",
+      "Importancia_Gini_MDI": 0.04457,
+      "Importancia_Permutacion_DevCV5": 0.00765
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Elevacion",
+      "Importancia_Gini_MDI": 0.08178,
+      "Importancia_Permutacion_DevCV5": 0.01416
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Dist_Vias",
+      "Importancia_Gini_MDI": 0.3786,
+      "Importancia_Permutacion_DevCV5": 0.19417
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Dist_CCPP",
+      "Importancia_Gini_MDI": 0.08602,
+      "Importancia_Permutacion_DevCV5": 0.00606
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Dist_Hidrica",
+      "Importancia_Gini_MDI": 0.03307,
+      "Importancia_Permutacion_DevCV5": 0.00407
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Densidad_Pob",
+      "Importancia_Gini_MDI": 0.02146,
+      "Importancia_Permutacion_DevCV5": 0.00066
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Pob_Influencia_1km",
+      "Importancia_Gini_MDI": 0.11318,
+      "Importancia_Permutacion_DevCV5": 0.01589
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Uso_Suelo",
+      "Importancia_Gini_MDI": 0.00681,
+      "Importancia_Permutacion_DevCV5": 0.00091
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Delta_NDVI",
+      "Importancia_Gini_MDI": 0.0387,
+      "Importancia_Permutacion_DevCV5": 0.0007
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Delta_BSI",
+      "Importancia_Gini_MDI": 0.03542,
+      "Importancia_Permutacion_DevCV5": -0.00055
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Delta_LST",
+      "Importancia_Gini_MDI": 0.01989,
+      "Importancia_Permutacion_DevCV5": 0.00087
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Delta_Pob",
+      "Importancia_Gini_MDI": 0.01519,
+      "Importancia_Permutacion_DevCV5": 0.00077
+    },
+    {
+      "Modelo": "OPT16",
+      "Variable": "Cob_Disp_Adec",
+      "Importancia_Gini_MDI": 0.01212,
+      "Importancia_Permutacion_DevCV5": 0.00643
+    }
+  ],
+  "frecuencia_seleccion_top50_de_1000": [
+    {
+      "Variable": "Elevacion",
+      "Frecuencia_Top50": 41,
+      "Pct_Top50": 82.0
+    },
+    {
+      "Variable": "Cob_Disp_Adec",
+      "Frecuencia_Top50": 36,
+      "Pct_Top50": 72.0
+    },
+    {
+      "Variable": "Densidad_Vias",
+      "Frecuencia_Top50": 35,
+      "Pct_Top50": 70.0
+    },
+    {
+      "Variable": "Dist_Mercados",
+      "Frecuencia_Top50": 28,
+      "Pct_Top50": 56.0
+    },
+    {
+      "Variable": "Dist_Hidrica",
+      "Frecuencia_Top50": 28,
+      "Pct_Top50": 56.0
+    },
+    {
+      "Variable": "Dist_Rellenos",
+      "Frecuencia_Top50": 28,
+      "Pct_Top50": 56.0
+    },
+    {
+      "Variable": "Dist_Zonas_Ind",
+      "Frecuencia_Top50": 27,
+      "Pct_Top50": 54.0
+    },
+    {
+      "Variable": "Curvatura",
+      "Frecuencia_Top50": 27,
+      "Pct_Top50": 54.0
+    },
+    {
+      "Variable": "Dist_Borde_Urbano",
+      "Frecuencia_Top50": 26,
+      "Pct_Top50": 52.0
+    },
+    {
+      "Variable": "Dist_Vias",
+      "Frecuencia_Top50": 22,
+      "Pct_Top50": 44.0
+    },
+    {
+      "Variable": "Tiempo_Rellenos",
+      "Frecuencia_Top50": 13,
+      "Pct_Top50": 26.0
+    },
+    {
+      "Variable": "Pob_Influencia_1km",
+      "Frecuencia_Top50": 11,
+      "Pct_Top50": 22.0
+    },
+    {
+      "Variable": "Uso_Suelo",
+      "Frecuencia_Top50": 9,
+      "Pct_Top50": 18.0
+    },
+    {
+      "Variable": "Dist_Vias_Vecinales",
+      "Frecuencia_Top50": 9,
+      "Pct_Top50": 18.0
+    },
+    {
+      "Variable": "Delta_LST",
+      "Frecuencia_Top50": 7,
+      "Pct_Top50": 14.0
+    },
+    {
+      "Variable": "Rugosidad",
+      "Frecuencia_Top50": 6,
+      "Pct_Top50": 12.0
+    },
+    {
+      "Variable": "Delta_Pob",
+      "Frecuencia_Top50": 6,
+      "Pct_Top50": 12.0
+    },
+    {
+      "Variable": "Expansion_Urbana",
+      "Frecuencia_Top50": 5,
+      "Pct_Top50": 10.0
+    },
+    {
+      "Variable": "NDVI",
+      "Frecuencia_Top50": 4,
+      "Pct_Top50": 8.0
+    },
+    {
+      "Variable": "Densidad_Pob",
+      "Frecuencia_Top50": 4,
+      "Pct_Top50": 8.0
+    },
+    {
+      "Variable": "Delta_NDVI",
+      "Frecuencia_Top50": 4,
+      "Pct_Top50": 8.0
+    },
+    {
+      "Variable": "Prof_Quebrada",
+      "Frecuencia_Top50": 3,
+      "Pct_Top50": 6.0
+    },
+    {
+      "Variable": "Anom_Termica",
+      "Frecuencia_Top50": 2,
+      "Pct_Top50": 4.0
+    },
+    {
+      "Variable": "Delta_BSI",
+      "Frecuencia_Top50": 2,
+      "Pct_Top50": 4.0
+    },
+    {
+      "Variable": "BSI",
+      "Frecuencia_Top50": 1,
+      "Pct_Top50": 2.0
+    },
+    {
+      "Variable": "Precip_Anual",
+      "Frecuencia_Top50": 1,
+      "Pct_Top50": 2.0
+    },
+    {
+      "Variable": "Luz_Nocturna",
+      "Frecuencia_Top50": 1,
+      "Pct_Top50": 2.0
+    },
+    {
+      "Variable": "Pendiente",
+      "Frecuencia_Top50": 0,
+      "Pct_Top50": 0.0
+    },
+    {
+      "Variable": "Dist_CCPP",
+      "Frecuencia_Top50": 0,
+      "Pct_Top50": 0.0
+    },
+    {
+      "Variable": "LST_C",
+      "Frecuencia_Top50": 0,
+      "Pct_Top50": 0.0
+    },
+    {
+      "Variable": "NDBI",
+      "Frecuencia_Top50": 0,
+      "Pct_Top50": 0.0
+    },
+    {
+      "Variable": "Gen_Residuos_Mun",
+      "Frecuencia_Top50": 0,
+      "Pct_Top50": 0.0
+    },
+    {
+      "Variable": "Disp_Inadecuada",
+      "Frecuencia_Top50": 0,
+      "Pct_Top50": 0.0
+    }
+  ]
+}

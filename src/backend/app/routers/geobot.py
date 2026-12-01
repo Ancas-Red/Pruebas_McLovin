@@ -22,6 +22,7 @@ def _is_public_readonly() -> bool:
 
 ROOT = Path(__file__).resolve().parents[4]
 GEOBOT_DIR = ROOT / "data" / "processed" / "geobot"
+OPT16_DIR = GEOBOT_DIR / "opt16"
 CACHE_PATH = GEOBOT_DIR / "model_cache.json"
 PROVINCIAS_GEOJSON = GEOBOT_DIR / "provincias_ancash.geojson"
 BOTADEROS_170_GEOJSON = GEOBOT_DIR / "botaderos_oefa_170.geojson"
@@ -39,11 +40,12 @@ def _load_json_cached(path: Path) -> dict[str, Any]:
     if not path.exists():
         raise HTTPException(status_code=404, detail=f"{path.name} no encontrado.")
     mtime = path.stat().st_mtime
-    hit = _GEO_MEM.get(path.name)
+    cache_key = str(path)
+    hit = _GEO_MEM.get(cache_key)
     if hit and hit[0] == mtime:
         return hit[1]
-    data = json.loads(path.read_text(encoding="utf-8"))
-    _GEO_MEM[path.name] = (mtime, data)
+    data = json.loads(path.read_text(encoding="utf-8"), parse_constant=lambda _: None)
+    _GEO_MEM[cache_key] = (mtime, data)
     return data
 
 
@@ -77,6 +79,8 @@ def geobot_status():
     ee_state = gee_rf.get_ee_status()
     return {
         **ee_state,
+        "model_version": ee_state.get("model_version") or cache.get("model_version") or "OPT16",
+        "n_variables": ee_state.get("n_variables") or cache.get("n_variables") or 16,
         "cache_loaded": bool(cache),
         "cache_source": cache.get("source"),
         "trees_synced": bool(cache.get("trees_synced")),
@@ -94,6 +98,36 @@ def geobot_status():
 def geobot_metrics():
     cache = _load_model_cache()
     return {k: v for k, v in cache.items() if k != "trees_raw"}
+
+
+@router.get("/models/registry")
+def geobot_models_registry():
+    return _load_json_cached(OPT16_DIR / "model_registry.json")
+
+
+@router.get("/experiments/summary")
+def geobot_experiments_summary():
+    return _load_json_cached(OPT16_DIR / "experiments_summary.json")
+
+
+@router.get("/experiments/algorithms")
+def geobot_experiments_algorithms():
+    return _load_json_cached(OPT16_DIR / "algorithm_comparison.json")
+
+
+@router.get("/variables/catalog")
+def geobot_variables_catalog():
+    return _load_json_cached(OPT16_DIR / "variable_catalog.json")
+
+
+@router.get("/collinearity")
+def geobot_collinearity():
+    return _load_json_cached(OPT16_DIR / "correlation_vif.json")
+
+
+@router.get("/metrics/protocols")
+def geobot_metrics_protocols():
+    return _load_json_cached(OPT16_DIR / "model_metrics.json")
 
 
 @router.get("/variability")
@@ -244,11 +278,13 @@ def _build_local_overlay_payload(layer_key: str) -> dict | None:
         bounds = meta_all[layer_key]["bounds"]
 
     cfg = gee_rf.LAYER_CONFIGS[layer_key]
+    used_in_rf = bool(cfg.get("used_in_rf", layer_key not in {"ndbi", "anom_termica"}))
     layer_obj = {
         "key": layer_key,
         "band": cfg["band"],
         "name": cfg["name"],
         "group": cfg["group"],
+        "used_in_rf": used_in_rf,
         "url": "",
         "overlay_url": f"/api/v1/geobot/overlay/{layer_key}.png",
         "overlay_bounds": bounds,
@@ -268,10 +304,33 @@ def _build_local_overlay_payload(layer_key: str) -> dict | None:
         "layer": layer_obj,
         "layers": {layer_key: layer_obj},
         "available_layers": [
-            {"key": k, "name": v["name"], "group": v["group"]}
+            {
+                "key": k,
+                "name": v["name"],
+                "group": v["group"],
+                "used_in_rf": bool(v.get("used_in_rf", k not in {"ndbi", "anom_termica"})),
+            }
             for k, v in gee_rf.LAYER_CONFIGS.items()
         ],
     }
+
+
+def _ensure_tiles_used_in_rf(payload: dict[str, Any]) -> dict[str, Any]:
+    layer = payload.get("layer")
+    if isinstance(layer, dict) and "used_in_rf" not in layer:
+        k = layer.get("key", "")
+        cfg = gee_rf.LAYER_CONFIGS.get(k, {})
+        layer["used_in_rf"] = bool(cfg.get("used_in_rf", k not in {"ndbi", "anom_termica"}))
+    for k, v in (payload.get("layers") or {}).items():
+        if isinstance(v, dict) and "used_in_rf" not in v:
+            cfg = gee_rf.LAYER_CONFIGS.get(k, {})
+            v["used_in_rf"] = bool(cfg.get("used_in_rf", k not in {"ndbi", "anom_termica"}))
+    for item in payload.get("available_layers") or []:
+        if isinstance(item, dict) and "used_in_rf" not in item:
+            k = item.get("key", "")
+            cfg = gee_rf.LAYER_CONFIGS.get(k, {})
+            item["used_in_rf"] = bool(cfg.get("used_in_rf", k not in {"ndbi", "anom_termica"}))
+    return payload
 
 
 @router.get("/tiles")
@@ -281,7 +340,7 @@ def geobot_tiles(layer: str = "susceptibilidad", refresh: bool = False):
         if local_payload is not None:
             return local_payload
     try:
-        return gee_rf.get_tile_layers(layer_key=layer, force_refresh=refresh)
+        return _ensure_tiles_used_in_rf(gee_rf.get_tile_layers(layer_key=layer, force_refresh=refresh))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:
@@ -348,11 +407,19 @@ def geobot_download_raster(layer: str = "susceptibilidad", scale: int = 100):
         raise HTTPException(status_code=503, detail=str(exc))
 
 
+def _ensure_opt16_eval_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    if "model_version" not in payload or not payload["model_version"]:
+        payload["model_version"] = "OPT16"
+    if "n_variables" not in payload or not payload["n_variables"]:
+        payload["n_variables"] = 16
+    return payload
+
+
 @router.post("/evaluate")
 def geobot_evaluate(req: EvaluateRequest):
     if req.province:
         try:
-            return gee_rf.evaluate_province(req.province)
+            return _ensure_opt16_eval_payload(gee_rf.evaluate_province(req.province))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         except Exception as exc:
@@ -365,7 +432,7 @@ def geobot_evaluate(req: EvaluateRequest):
 
     if req.polygon and len(req.polygon) >= 3:
         try:
-            return gee_rf.evaluate_area(polygon=req.polygon)
+            return _ensure_opt16_eval_payload(gee_rf.evaluate_area(polygon=req.polygon))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         except Exception as exc:
@@ -373,7 +440,7 @@ def geobot_evaluate(req: EvaluateRequest):
 
     if lat is not None and lon is not None and req.radius_m is not None:
         try:
-            return gee_rf.evaluate_area(lat=lat, lon=lon, radius_m=req.radius_m)
+            return _ensure_opt16_eval_payload(gee_rf.evaluate_area(lat=lat, lon=lon, radius_m=req.radius_m))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
         except Exception as exc:
@@ -381,7 +448,7 @@ def geobot_evaluate(req: EvaluateRequest):
 
     if lat is not None and lon is not None:
         try:
-            return gee_rf.evaluate_point(lat, lon)
+            return _ensure_opt16_eval_payload(gee_rf.evaluate_point(lat, lon))
         except Exception as exc:
             raise HTTPException(status_code=503, detail=str(exc))
 

@@ -20,32 +20,44 @@ import { Logo } from "../components/Logo";
 import { GeoBotChat } from "../components/GeoBotChat";
 import {
   evaluateGeobot,
+  fetchGeobotAlgorithms,
   fetchGeobotBlocks,
   fetchGeobotBotaderos,
+  fetchGeobotCollinearity,
   fetchGeobotContrastCases,
+  fetchGeobotExperimentsSummary,
   fetchGeobotMetrics,
+  fetchGeobotMetricsProtocols,
+  fetchGeobotModelRegistry,
   fetchGeobotProvinces,
   fetchGeobotSamples,
   fetchGeobotStatus,
   fetchGeobotTiles,
   fetchGeobotTree,
   fetchGeobotTreeOrder,
+  fetchGeobotVariableCatalog,
   fetchGeobotVariability,
   getVectorDownloadUrl,
   requestRasterDownload,
   syncGeobotCache,
   triggerGeobotExport,
+  type AlgorithmComparisonResponse,
+  type CollinearityResponse,
+  type ExperimentsSummaryResponse,
   type GeobotEvalResult,
   type GeobotMetrics,
   type GeobotStatus,
   type GeobotTileLayer,
   type GeobotTreeResponse,
+  type ModelMetricsProtocolsResponse,
+  type ModelRegistryResponse,
   type TreeOrderResponse,
+  type VariableCatalogResponse,
   type VariabilityResponse,
 } from "../api/geobot";
 import "../styles/geobot.css";
 
-type NavSection = "exploracion" | "validacion" | "modelo" | "metodologia";
+type NavSection = "exploracion" | "validacion" | "modelo" | "metodologia" | "experimentos";
 type AccordionKey = "coordenadas" | "provincias" | "capas" | "basemap" | "malla" | "filtros";
 type SelectionMode = "point" | "radius" | "polygon";
 type CoordInputCrs = "wgs84" | "utm18s";
@@ -54,10 +66,8 @@ type VectorLayerKey = "botaderos_oefa_170" | "provincias_ancash" | "bloques_25km
 type GeeLayerKey =
   | "susceptibilidad"
   | "ndvi"
-  | "ndbi"
   | "bsi"
   | "lst_c"
-  | "anom_termica"
   | "pendiente"
   | "elevacion"
   | "dist_vias"
@@ -66,10 +76,34 @@ type GeeLayerKey =
   | "densidad_pob"
   | "pob_influencia_1km"
   | "uso_suelo"
+  | "cob_disp_adec"
   | "delta_ndvi"
   | "delta_bsi"
   | "delta_lst"
-  | "delta_pob";
+  | "delta_pob"
+  | "ndbi"
+  | "anom_termica";
+
+const INFORMATIVE_ONLY_VARS = new Set(["NDBI", "Anom_Termica"]);
+
+const OPT16_PERMUTATION_DEV_CV5: { variable: string; perm_imp: number }[] = [
+  { variable: "Dist_Vias", perm_imp: 0.19417 },
+  { variable: "Pob_Influencia_1km", perm_imp: 0.01589 },
+  { variable: "Elevacion", perm_imp: 0.01416 },
+  { variable: "Pendiente", perm_imp: 0.00765 },
+  { variable: "NDVI", perm_imp: 0.00735 },
+  { variable: "Cob_Disp_Adec", perm_imp: 0.00643 },
+  { variable: "Dist_CCPP", perm_imp: 0.00606 },
+  { variable: "Dist_Hidrica", perm_imp: 0.00407 },
+  { variable: "BSI", perm_imp: 0.00122 },
+  { variable: "Uso_Suelo", perm_imp: 0.00091 },
+  { variable: "Delta_LST", perm_imp: 0.00087 },
+  { variable: "Delta_Pob", perm_imp: 0.00077 },
+  { variable: "Delta_NDVI", perm_imp: 0.0007 },
+  { variable: "Densidad_Pob", perm_imp: 0.00066 },
+  { variable: "Delta_BSI", perm_imp: -0.00055 },
+  { variable: "LST_C", perm_imp: -0.00077 },
+];
 
 const SUSCEPTIBILITY_CATEGORIES = [
   { code: "CAT-1", level: "Muy baja", range: "0 – 19,9%", color: "#1a9850" },
@@ -104,57 +138,63 @@ const VECTOR_DOWNLOAD_OPTIONS: { key: VectorLayerKey; label: string; desc: strin
 
 const GEE_LAYER_GROUPS: { label: string; items: { key: GeeLayerKey; label: string }[] }[] = [
   {
-    label: "Resultado del modelo",
-    items: [{ key: "susceptibilidad", label: "Susceptibilidad RF (17 vars)" }],
+    label: "Resultado del modelo activo",
+    items: [{ key: "susceptibilidad", label: "Susceptibilidad RF OPT16 (16 vars)" }],
   },
   {
-    label: "Espectrales (Sentinel-2 2025)",
+    label: "Espectrales activas en RF (Sentinel-2 2025)",
     items: [
       { key: "ndvi", label: "01 · NDVI (Vegetación)" },
-      { key: "ndbi", label: "02 · NDBI (Área construida)" },
-      { key: "bsi", label: "03 · BSI (Suelo desnudo)" },
+      { key: "bsi", label: "02 · BSI (Suelo desnudo)" },
     ],
   },
   {
-    label: "Térmicas (Landsat 8/9 2025)",
+    label: "Térmicas activas en RF (Landsat 8/9 2025)",
+    items: [{ key: "lst_c", label: "03 · LST_C (Temp. superficial °C)" }],
+  },
+  {
+    label: "Topografía activa en RF (SRTM 30 m)",
     items: [
-      { key: "lst_c", label: "04 · LST_C (Temp. superficial °C)" },
-      { key: "anom_termica", label: "05 · Anomalía térmica (°C)" },
+      { key: "pendiente", label: "04 · Pendiente (°)" },
+      { key: "elevacion", label: "05 · Elevación (m s. n. m.)" },
     ],
   },
   {
-    label: "Topografía (SRTM 30 m)",
+    label: "Proximidad espacial activa en RF (m)",
     items: [
-      { key: "pendiente", label: "06 · Pendiente (°)" },
-      { key: "elevacion", label: "07 · Elevación (m s. n. m.)" },
+      { key: "dist_vias", label: "06 · Distancia a vías OSM (m)" },
+      { key: "dist_ccpp", label: "07 · Distancia a CCPP INEI (m)" },
+      { key: "dist_hidrica", label: "08 · Proximidad hídrica (m)" },
     ],
   },
   {
-    label: "Proximidad espacial (m)",
+    label: "Demografía activa en RF (GHSL 2025)",
     items: [
-      { key: "dist_vias", label: "08 · Distancia a vías OSM (m)" },
-      { key: "dist_ccpp", label: "09 · Distancia a CCPP INEI (m)" },
-      { key: "dist_hidrica", label: "10 · Proximidad hídrica (m)" },
+      { key: "densidad_pob", label: "09 · Densidad poblacional" },
+      { key: "pob_influencia_1km", label: "10 · Influencia poblacional 1 km" },
     ],
   },
   {
-    label: "Demografía (GHSL 2025)",
+    label: "Cobertura y gestión activa en RF",
     items: [
-      { key: "densidad_pob", label: "11 · Densidad poblacional" },
-      { key: "pob_influencia_1km", label: "12 · Influencia poblacional 1 km" },
+      { key: "uso_suelo", label: "11 · Uso de suelo (Dynamic World)" },
+      { key: "cob_disp_adec", label: "12 · Cob_Disp_Adec (% disp. adecuada)" },
     ],
   },
   {
-    label: "Cobertura terrestre",
-    items: [{ key: "uso_suelo", label: "13 · Uso de suelo (Dynamic World)" }],
+    label: "Cambio multitemporal activo en RF (2020→2025)",
+    items: [
+      { key: "delta_ndvi", label: "13 · Delta NDVI" },
+      { key: "delta_bsi", label: "14 · Delta BSI" },
+      { key: "delta_lst", label: "15 · Delta LST (°C)" },
+      { key: "delta_pob", label: "16 · Delta población" },
+    ],
   },
   {
-    label: "Cambio multitemporal (2020→2025)",
+    label: "Informativa (fuera del RF por colinealidad)",
     items: [
-      { key: "delta_ndvi", label: "14 · Delta NDVI" },
-      { key: "delta_bsi", label: "15 · Delta BSI" },
-      { key: "delta_lst", label: "16 · Delta LST (°C)" },
-      { key: "delta_pob", label: "17 · Delta población" },
+      { key: "ndbi", label: "Informativa · NDBI (fuera del RF por colinealidad)" },
+      { key: "anom_termica", label: "Informativa · Anom_Termica (fuera del RF por colinealidad)" },
     ],
   },
 ];
@@ -322,6 +362,25 @@ export function GeoBotAncash() {
   const [treeOrder, setTreeOrder] = useState<TreeOrderResponse | null>(null);
   const [variabilitySplit, setVariabilitySplit] = useState<"all" | "test" | "train">("all");
   const [variability, setVariability] = useState<VariabilityResponse | null>(null);
+
+  // Nuevos estados OPT16 / Protocolos / Colinealidad / Catálogo / Experimentos
+  const [modelRegistry, setModelRegistry] = useState<ModelRegistryResponse | null>(null);
+  const [metricsProtocols, setMetricsProtocols] = useState<ModelMetricsProtocolsResponse | null>(null);
+  const [collinearityData, setCollinearityData] = useState<CollinearityResponse | null>(null);
+  const [variableCatalog, setVariableCatalog] = useState<VariableCatalogResponse | null>(null);
+  const [experimentsSummary, setExperimentsSummary] = useState<ExperimentsSummaryResponse | null>(null);
+  const [algorithmsData, setAlgorithmsData] = useState<AlgorithmComparisonResponse | null>(null);
+
+  const [selectedProtocol, setSelectedProtocol] = useState<"Hist73" | "DevCV5" | "FullCV5" | "Nested5x4">("Hist73");
+  const [importanceTab, setImportanceTab] = useState<"permutacion" | "gini">("permutacion");
+  const [catalogFilter, setCatalogFilter] = useState<"all" | "opt16" | "descartadas" | "evaluadas" | "pendientes">("all");
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [expSubTab, setExpSubTab] = useState<"resumen" | "ranking" | "algoritmos" | "evolucion">("resumen");
+  const [expSearch, setExpSearch] = useState("");
+  const [expNVarsFilter, setExpNVarsFilter] = useState<string>("all");
+  const [expParetoOnly, setExpParetoOnly] = useState(false);
+  const [algoFilter, setAlgoFilter] = useState<string>("all");
+  const [finalistFilter, setFinalistFilter] = useState<string>("all");
 
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -616,15 +675,27 @@ export function GeoBotAncash() {
     let alive = true;
     (async () => {
       try {
-        const [st, mt, to] = await Promise.all([
+        const [st, mt, to, reg, proto, col, cat, expSum, algos] = await Promise.all([
           fetchGeobotStatus(),
           fetchGeobotMetrics(),
           fetchGeobotTreeOrder().catch(() => null),
+          fetchGeobotModelRegistry().catch(() => null),
+          fetchGeobotMetricsProtocols().catch(() => null),
+          fetchGeobotCollinearity().catch(() => null),
+          fetchGeobotVariableCatalog().catch(() => null),
+          fetchGeobotExperimentsSummary().catch(() => null),
+          fetchGeobotAlgorithms().catch(() => null),
         ]);
         if (!alive) return;
         setStatus(st);
         setMetrics(mt);
         if (to) setTreeOrder(to);
+        if (reg) setModelRegistry(reg);
+        if (proto) setMetricsProtocols(proto);
+        if (col) setCollinearityData(col);
+        if (cat) setVariableCatalog(cat);
+        if (expSum) setExperimentsSummary(expSum);
+        if (algos) setAlgorithmsData(algos);
         if (st.ee_initialized) {
           fetchGeobotContrastCases()
             .then((res) => {
@@ -1478,10 +1549,12 @@ export function GeoBotAncash() {
           type="button"
           className="gb-kpi-card gb-kpi-card--clickable"
           onClick={() => setActiveNav("metodologia")}
-          title="Ver trazabilidad de las 17 variables"
+          title="Ver trazabilidad de las 16 variables activas (OPT16)"
         >
-          <span className="gb-kpi-card__val">{metrics?.model_config.n_variables ?? 17}</span>
-          <span className="gb-kpi-card__lbl">Variables · Ver fuentes</span>
+          <span className="gb-kpi-card__val">{status?.n_variables ?? metrics?.model_config.n_variables ?? 16}</span>
+          <span className="gb-kpi-card__lbl">
+            Variables · RF {status?.model_version || "OPT16"}
+          </span>
         </button>
         <button
           type="button"
@@ -2048,9 +2121,14 @@ export function GeoBotAncash() {
             </div>
           </div>
 
-          {/* COLUMNA DERECHA: RESULTADO (Gauge + Perfil ambiental + Botón 17 variables) */}
+          {/* COLUMNA DERECHA: RESULTADO (Gauge + Perfil ambiental + Cob_Disp_Adec + Botón 16 variables OPT16) */}
           <aside className="gb-result-col" aria-label="Resultado de evaluación">
-            <div className="gb-rail__head">Resultado</div>
+            <div className="gb-rail__head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <span>Resultado</span>
+              <span className="gb-badge gb-badge--opt16">
+                {evalResult?.model_version || status?.model_version || "OPT16"} · 16V
+              </span>
+            </div>
 
             <div className="gb-card">
               <div className="gb-card__title">
@@ -2095,7 +2173,7 @@ export function GeoBotAncash() {
                 ) : (
                   <span className="gb-gauge-sub">
                     {evalResult?.message ||
-                      "Haz clic en cualquier punto de Áncash en el mapa para evaluar sus 17 variables en tiempo real."}
+                      "Haz clic en cualquier punto de Áncash en el mapa para evaluar sus 16 variables (OPT16) en tiempo real."}
                   </span>
                 )}
               </div>
@@ -2153,20 +2231,162 @@ export function GeoBotAncash() {
               </div>
             </div>
 
+            {evalResult?.has_data && evalResult.variables && (
+              <div className="gb-var-item gb-var-item--highlight" style={{ marginBottom: 8 }}>
+                <span className="gb-var-item__k">Cob_Disp_Adec (%) · Gestión RRSS</span>
+                <span className="gb-var-item__v">
+                  {evalResult.variables.Cob_Disp_Adec !== undefined && evalResult.variables.Cob_Disp_Adec !== null
+                    ? `${Number(evalResult.variables.Cob_Disp_Adec).toFixed(2)}%`
+                    : "—"}
+                </span>
+              </div>
+            )}
+
             <button
               type="button"
               className="gb-btn gb-btn--solid"
               onClick={() => setShowVarsModal(true)}
               disabled={!evalResult?.has_data || !evalResult.variables}
             >
-              Ver las 17 variables
+              Ver las 16 variables (OPT16)
             </button>
           </aside>
         </section>
 
-        {/* ---------- VISTA 2: VALIDACIÓN (Campana de variabilidad, Métricas, Matriz, ROC, Auditoría) ---------- */}
+        {/* ---------- VISTA 2: VALIDACIÓN (Protocolos, Comparador de Modelos, Campana, Matriz, ROC, Auditoría) ---------- */}
         {activeNav === "validacion" && metrics && (
           <section className="gb-page">
+            {/* Selector de Protocolos y Comparador entre Modelos (GEE smileRF vs Python local) */}
+            {metricsProtocols && (
+              <div className="gb-card">
+                <div className="gb-split-bar" style={{ marginBottom: 10 }}>
+                  <div>
+                    <div className="gb-card__kicker" style={{ marginBottom: 2 }}>
+                      Protocolos de validación científica y comparador de modelos
+                    </div>
+                    <div style={{ fontSize: 10.5, color: "var(--fg-dim)" }}>
+                      {metricsProtocols.nota_rigor}
+                    </div>
+                  </div>
+                  <div className="gb-seg" style={{ width: "auto" }}>
+                    {(
+                      [
+                        ["Hist73", "Prueba Histórica (n=73)"],
+                        ["DevCV5", "Dev CV5 (267)"],
+                        ["FullCV5", "Full CV5 (340)"],
+                        ["Nested5x4", "Nested Spatial CV 5×4"],
+                      ] as const
+                    ).map(([id, lbl]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`gb-seg__btn ${selectedProtocol === id ? "gb-seg__btn--active" : ""}`}
+                        onClick={() => setSelectedProtocol(id)}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ overflowX: "auto" }}>
+                  <table className="gb-table">
+                    <thead>
+                      <tr>
+                        <th>Modelo</th>
+                        <th>Vars</th>
+                        <th>Motor</th>
+                        <th>ROC-AUC ({selectedProtocol})</th>
+                        <th>Exactitud / BalAcc</th>
+                        <th>F1 / Kappa</th>
+                        <th>VIF máx</th>
+                        <th>Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(
+                        [
+                          { id: "OPT16", label: "OPT16 (Respaldo Definitivo)" },
+                          { id: "REF17", label: "REF17 (Base Producción)" },
+                          { id: "E04", label: "E04 (18V Precursor)" },
+                          { id: "ATL17", label: "ATL17 (Anom. Local Propuesto)" },
+                          { id: "E34", label: "E34 (Top 12 Parsimonioso)" },
+                        ] as const
+                      ).map(({ id, label }) => {
+                        const py = metricsProtocols.motores_separados.Python_local_RF_equivalente[id];
+                        const gee = metricsProtocols.motores_separados.GEE_smileRandomForest[id];
+                        const regEntry = modelRegistry?.modelos.find((m) => m.id === id);
+                        const isPendingAtl = id === "ATL17" && (!py || py.Hist73_ROCAUC === null);
+                        const rocVal =
+                          selectedProtocol === "Hist73"
+                            ? py?.Hist73_ROCAUC ?? gee?.roc_auc ?? null
+                            : selectedProtocol === "DevCV5"
+                              ? py?.DevCV5_ROCAUC ?? null
+                              : selectedProtocol === "FullCV5"
+                                ? py?.FullCV5_ROCAUC ?? null
+                                : py?.Nested5x4_ROCAUC ?? null;
+                        const accVal =
+                          selectedProtocol === "Hist73"
+                            ? py?.Hist73_Acc !== null && py?.Hist73_Acc !== undefined
+                              ? `${(py.Hist73_Acc * 100).toFixed(2)}%`
+                              : gee
+                                ? `${(gee.accuracy * 100).toFixed(2)}%`
+                                : null
+                            : selectedProtocol === "Nested5x4" && py?.Nested5x4_Error !== null && py?.Nested5x4_Error !== undefined
+                              ? `Err ${(py.Nested5x4_Error * 100).toFixed(2)}%`
+                              : null;
+
+                        return (
+                          <tr key={id}>
+                            <td>
+                              <strong style={{ color: id === "OPT16" ? "var(--acid)" : "var(--fg)" }}>{label}</strong>
+                            </td>
+                            <td>{regEntry?.n_vars ?? py?.N_Vars ?? "—"}</td>
+                            <td style={{ fontSize: 10.5, color: "var(--fg-dim)" }}>
+                              {gee ? "GEE smileRF" : ""}
+                              {gee && py ? " + " : ""}
+                              {py && py.Hist73_ROCAUC !== null ? "Python RF" : isPendingAtl ? "Pendiente 1 dic" : ""}
+                            </td>
+                            <td style={{ fontWeight: 700, color: rocVal !== null ? "var(--term)" : "var(--fg-dim)" }}>
+                              {isPendingAtl ? "Pendiente de validación (1 dic)" : rocVal !== null ? rocVal.toFixed(4) : "—"}
+                            </td>
+                            <td>{isPendingAtl ? "—" : accVal ?? "—"}</td>
+                            <td>
+                              {isPendingAtl
+                                ? "—"
+                                : py?.Hist73_F1 !== null && py?.Hist73_F1 !== undefined
+                                  ? `${py.Hist73_F1.toFixed(4)} / ${py.Hist73_Kappa?.toFixed(4) ?? "—"}`
+                                  : gee
+                                    ? `${gee.f1.toFixed(4)} / ${gee.kappa.toFixed(4)}`
+                                    : "—"}
+                            </td>
+                            <td>
+                              {isPendingAtl
+                                ? "—"
+                                : py?.Max_VIF === null || py?.Max_VIF === undefined
+                                  ? id === "REF17" || id === "E04"
+                                    ? "∞"
+                                    : "—"
+                                  : py.Max_VIF}
+                            </td>
+                            <td>
+                              {id === "OPT16" ? (
+                                <span className="gb-badge gb-badge--opt16">Activo OPT16</span>
+                              ) : isPendingAtl ? (
+                                <span className="gb-badge gb-badge--pending">Pendiente 1 dic</span>
+                              ) : (
+                                <span className="gb-badge">{regEntry?.estado || "Evaluado"}</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
             {/* Campana de variabilidad y dispersión real de las muestras */}
             {variability && (
               <div className="gb-card">
@@ -2508,29 +2728,73 @@ export function GeoBotAncash() {
           </section>
         )}
 
-        {/* ---------- VISTA 3: MODELO IA (Importancia relativa + Cómo influye en los 100 árboles + Inspector) ---------- */}
+        {/* ---------- VISTA 3: MODELO IA (Permutación vs Gini + Colinealidad VIF + 8 Algoritmos + Inspector 100 árboles) ---------- */}
         {activeNav === "modelo" && metrics && (
           <section className="gb-page">
             <div className="gb-grid-2">
-              {/* Gráfico de importancia relativa (%) */}
+              {/* Gráfico de importancia: Permutación (Dev CV5) separada de Gini (MDI) */}
               <div className="gb-card">
-                <div className="gb-card__kicker">Importancia relativa (%) de las 17 variables en Random Forest</div>
-                <div style={{ width: "100%", height: 400 }}>
-                  <ResponsiveContainer>
-                    <BarChart
-                      data={metrics.feature_importance}
-                      layout="vertical"
-                      margin={{ top: 4, right: 20, left: 26, bottom: 4 }}
+                <div className="gb-split-bar" style={{ marginBottom: 8 }}>
+                  <div className="gb-card__kicker" style={{ marginBottom: 0 }}>
+                    {importanceTab === "permutacion"
+                      ? "Importancia por Permutación (Dev CV5 · OPT16 16V)"
+                      : "Importancia Gini / MDI (%) en Random Forest (16 vars)"}
+                  </div>
+                  <div className="gb-seg" style={{ width: "auto" }}>
+                    <button
+                      type="button"
+                      className={`gb-seg__btn ${importanceTab === "permutacion" ? "gb-seg__btn--active" : ""}`}
+                      onClick={() => setImportanceTab("permutacion")}
                     >
-                      <CartesianGrid stroke="#27402e" strokeDasharray="3 3" />
-                      <XAxis type="number" stroke="#a2b3a6" fontSize={10} unit="%" />
-                      <YAxis dataKey="variable" type="category" stroke="#eef3ec" fontSize={10} width={118} />
-                      <Tooltip
-                        contentStyle={{ background: "#07100b", border: "1px solid #3e6249", fontSize: 11 }}
-                        formatter={(val: number) => [`${val}%`, "Peso relativo RF"]}
-                      />
-                      <Bar dataKey="weight_pct" fill="#39e08a" radius={[0, 4, 4, 0]} />
-                    </BarChart>
+                      Permutación (Dev CV5)
+                    </button>
+                    <button
+                      type="button"
+                      className={`gb-seg__btn ${importanceTab === "gini" ? "gb-seg__btn--active" : ""}`}
+                      onClick={() => setImportanceTab("gini")}
+                    >
+                      Gini (MDI %)
+                    </button>
+                  </div>
+                </div>
+                <div style={{ fontSize: 10.5, color: "var(--fg-dim)", marginBottom: 8 }}>
+                  {importanceTab === "permutacion"
+                    ? "Mide cuánto cae el ROC-AUC en validación cruzada espacial (Dev CV5) al permutar cada variable en OPT16. No mezclar con Gini (MDI)."
+                    : "Porcentaje de reducción de impureza de Gini (MDI) acumulado en los 100 árboles de Random Forest."}
+                </div>
+                <div style={{ width: "100%", height: 380 }}>
+                  <ResponsiveContainer>
+                    {importanceTab === "permutacion" ? (
+                      <BarChart
+                        data={OPT16_PERMUTATION_DEV_CV5}
+                        layout="vertical"
+                        margin={{ top: 4, right: 20, left: 26, bottom: 4 }}
+                      >
+                        <CartesianGrid stroke="#27402e" strokeDasharray="3 3" />
+                        <XAxis type="number" stroke="#a2b3a6" fontSize={10} />
+                        <YAxis dataKey="variable" type="category" stroke="#eef3ec" fontSize={10} width={124} />
+                        <Tooltip
+                          contentStyle={{ background: "#07100b", border: "1px solid #3e6249", fontSize: 11 }}
+                          formatter={(val: number) => [val.toFixed(5), "PermImp Dev CV5"]}
+                        />
+                        <Bar dataKey="perm_imp" fill="#d8ff33" radius={[0, 4, 4, 0]} />
+                      </BarChart>
+                    ) : (
+                      <BarChart
+                        data={metrics.feature_importance}
+                        layout="vertical"
+                        margin={{ top: 4, right: 20, left: 26, bottom: 4 }}
+                      >
+                        <CartesianGrid stroke="#27402e" strokeDasharray="3 3" />
+                        <XAxis type="number" stroke="#a2b3a6" fontSize={10} unit="%" />
+                        <YAxis dataKey="variable" type="category" stroke="#eef3ec" fontSize={10} width={118} />
+                        <Tooltip
+                          contentStyle={{ background: "#07100b", border: "1px solid #3e6249", fontSize: 11 }}
+                          formatter={(val: number) => [`${val}%`, "Peso relativo Gini (MDI)"]}
+                        />
+                        <Bar dataKey="weight_pct" fill="#39e08a" radius={[0, 4, 4, 0]} />
+                      </BarChart>
+                    )}
                   </ResponsiveContainer>
                 </div>
               </div>
@@ -2561,7 +2825,7 @@ export function GeoBotAncash() {
                 <div className="gb-rf-steps">
                   <div className="gb-rf-step gb-rf-step--acid">
                     <div className="gb-rf-step__num">Paso 1 · Azar controlado</div>
-                    <div className="gb-rf-step__title">Sorteo de 4 variables (de 17)</div>
+                    <div className="gb-rf-step__title">Sorteo de 4 variables (de 16 en OPT16)</div>
                     <p className="gb-rf-step__text">
                       En cada nodo (empezando por la <strong>raíz</strong>), el árbol saca{" "}
                       <strong>4 variables al azar</strong> (<code>variablesPerSplit = 4</code>) y entrena con un{" "}
@@ -2604,6 +2868,103 @@ export function GeoBotAncash() {
                 </div>
               </div>
             </div>
+
+            {/* Bloque de Colinealidad Antes / Después (VIF ∞ → 2.93) */}
+            {collinearityData && (
+              <div className="gb-card">
+                <div className="gb-card__kicker">
+                  Eliminación de colinealidad: E04 (18V, VIF = ∞) → OPT16 (16V, VIF máx = 2.93)
+                </div>
+                <div className="gb-metric-strip" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))", marginBottom: 10 }}>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Antes (E04 · 18V)</span>
+                    <span className="gb-mini-kpi__val" style={{ color: "var(--ember)" }}>VIF = ∞</span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Después (OPT16 · 16V)</span>
+                    <span className="gb-mini-kpi__val" style={{ color: "var(--term)" }}>
+                      VIF = {collinearityData.resumen_antes_despues.OPT16_16V?.max_vif ?? 2.93}
+                    </span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Correlación máx |r| OPT16</span>
+                    <span className="gb-mini-kpi__val">
+                      {collinearityData.resumen_antes_despues.OPT16_16V?.max_pearson_abs ?? 0.7503}
+                    </span>
+                  </div>
+                </div>
+                <div className="gb-dl-note" style={{ marginTop: 0, marginBottom: 10 }}>
+                  {collinearityData.pares_criticos_eliminados.map((p) => (
+                    <div key={p.par.join("-")}>
+                      <strong>{p.par[0]} ↔ {p.par[1]}</strong> (r = {p.pearson_r}): {p.accion}
+                    </div>
+                  ))}
+                </div>
+                <div style={{ overflowX: "auto" }}>
+                  <table className="gb-table">
+                    <thead>
+                      <tr>
+                        <th>Variable</th>
+                        <th>VIF E04 (18V)</th>
+                        <th>VIF OPT16 (16V)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {collinearityData.vif_individual.map((row) => (
+                        <tr key={row.Variable}>
+                          <td><strong>{row.Variable}</strong></td>
+                          <td style={{ color: row.VIF_E04_18V === null || row.VIF_E04_18V > 10 ? "var(--ember)" : "var(--fg-dim)" }}>
+                            {row.VIF_E04_18V === null ? "∞" : row.VIF_E04_18V}
+                          </td>
+                          <td style={{ color: row.VIF_OPT16_16V === "Eliminada" ? "var(--warn)" : "var(--term)", fontWeight: 700 }}>
+                            {row.VIF_OPT16_16V}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Tabla comparativa de los 8 algoritmos */}
+            {algorithmsData && (
+              <div className="gb-card">
+                <div className="gb-card__kicker">
+                  Comparativa de 8 algoritmos de Machine Learning (Top 12 de {algorithmsData.total_evaluaciones} evaluaciones)
+                </div>
+                <div style={{ overflowX: "auto" }}>
+                  <table className="gb-table">
+                    <thead>
+                      <tr>
+                        <th>Rank</th>
+                        <th>Finalista</th>
+                        <th>Vars</th>
+                        <th>Algoritmo</th>
+                        <th>Dev ROC-AUC</th>
+                        <th>Full ROC-AUC</th>
+                        <th>Full F1</th>
+                        <th>Full Kappa</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {algorithmsData.evaluaciones.slice(0, 12).map((ev) => (
+                        <tr key={`${ev.Rank_80}-${ev.Finalista}-${ev.Algoritmo}`}>
+                          <td>#{ev.Rank_80}</td>
+                          <td><strong>{ev.Finalista}</strong></td>
+                          <td>{ev.N_Vars}</td>
+                          <td>{ev.Algoritmo}</td>
+                          <td>{ev.Dev_ROCAUC.toFixed(4)}</td>
+                          <td style={{ color: "var(--term)", fontWeight: 700 }}>{ev.Full_ROCAUC.toFixed(4)}</td>
+                          <td>{ev.Full_F1.toFixed(4)}</td>
+                          <td>{ev.Full_Kappa.toFixed(4)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {/* Orden real de decisión en los 100 árboles (cuáles se preguntan primero y cuáles casi no) */}
             {treeOrder && (
@@ -2793,7 +3154,7 @@ export function GeoBotAncash() {
                   ],
                   [
                     "Sorteo aleatorio (variablesPerSplit = 4)",
-                    "En cada pregunta el árbol solo puede elegir entre 4 variables elegidas al azar de las 17. Así no todos los árboles copian la misma ruta y el bosque aprende patrones más ricos.",
+                    "En cada pregunta el árbol solo puede elegir entre 4 variables elegidas al azar de las 16 activas (OPT16). Así no todos los árboles copian la misma ruta y el bosque aprende patrones más ricos.",
                   ],
                   [
                     "Bootstrap (63,2%)",
@@ -2830,7 +3191,7 @@ export function GeoBotAncash() {
           </section>
         )}
 
-        {/* ---------- VISTA 4: METODOLOGÍA (Satélites, Deltas 2020->2025, Tabla 17 variables) ---------- */}
+        {/* ---------- VISTA 4: METODOLOGÍA (Satélites, Deltas 2020->2025, Catálogo completo 33 variables) ---------- */}
         {activeNav === "metodologia" && metrics && (
           <section className="gb-page">
             <div className="gb-card">
@@ -2861,36 +3222,425 @@ export function GeoBotAncash() {
               </p>
             </div>
 
-            <div className="gb-card">
-              <div className="gb-card__kicker">Trazabilidad completa de las 17 variables predictoras</div>
-              <table className="gb-table">
-                <thead>
-                  <tr>
-                    <th>Variable</th>
-                    <th>Periodo / Resolución</th>
-                    <th>Fuente oficial y Fórmula / Delta</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(metrics.variables_provenance || []).map((v) => (
-                    <tr key={v.variable}>
-                      <td>
-                        <strong style={{ color: "var(--acid)" }}>{v.variable}</strong>
-                        <div style={{ fontSize: 10, color: "var(--fg-dim)" }}>{v.grupo}</div>
-                      </td>
-                      <td>
-                        <div>{v.periodo}</div>
-                        <div style={{ fontSize: 10, color: "var(--fg-dim)" }}>Resolución: {v.resolucion}</div>
-                      </td>
-                      <td>
-                        <div>{v.fuente}</div>
-                        <div style={{ color: "var(--term)", marginTop: 2 }}>{v.formula_o_delta}</div>
-                      </td>
-                    </tr>
+            {variableCatalog ? (
+              <div className="gb-card">
+                <div className="gb-split-bar" style={{ marginBottom: 10 }}>
+                  <div>
+                    <div className="gb-card__kicker" style={{ marginBottom: 2 }}>
+                      Catálogo completo de {variableCatalog.total_candidatas_evaluadas} variables candidatas (+
+                      {variableCatalog.total_propuestas_pendientes} propuestas)
+                    </div>
+                    <div style={{ fontSize: 10.5, color: "var(--fg-dim)" }}>
+                      Trazabilidad de fuentes, fórmulas, resoluciones, justificación ambiental y estado en OPT16 / ATL17.
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    className="gb-input"
+                    placeholder="Buscar variable o fuente..."
+                    value={catalogSearch}
+                    onChange={(e) => setCatalogSearch(e.target.value)}
+                    style={{ width: 210 }}
+                  />
+                </div>
+
+                <div className="gb-filter-bar">
+                  {(
+                    [
+                      ["all", `Todas (${variableCatalog.variables.length})`],
+                      ["opt16", "Seleccionadas OPT16 (16)"],
+                      ["descartadas", "Descartadas"],
+                      ["evaluadas", "Evaluadas"],
+                      ["pendientes", "Pendientes"],
+                    ] as const
+                  ).map(([id, lbl]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`gb-subtab ${catalogFilter === id ? "gb-subtab--active" : ""}`}
+                      onClick={() => setCatalogFilter(id)}
+                    >
+                      {lbl}
+                    </button>
                   ))}
-                </tbody>
-              </table>
+                </div>
+
+                <div style={{ overflowX: "auto" }}>
+                  <table className="gb-table">
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Variable</th>
+                        <th>Periodo / Res.</th>
+                        <th>Fuente y Fórmula</th>
+                        <th>PermImp OPT16</th>
+                        <th>Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {variableCatalog.variables
+                        .filter((v) => {
+                          if (catalogFilter === "opt16" && !v.En_OPT16) return false;
+                          if (catalogFilter === "descartadas" && !v.Estado_General.toLowerCase().includes("descartada"))
+                            return false;
+                          if (catalogFilter === "evaluadas" && !v.Estado_General.toLowerCase().includes("evaluada"))
+                            return false;
+                          if (catalogFilter === "pendientes" && !v.Estado_General.toLowerCase().includes("pendiente"))
+                            return false;
+                          if (catalogSearch.trim()) {
+                            const q = catalogSearch.toLowerCase();
+                            return (
+                              v.Nombre_Tecnico.toLowerCase().includes(q) ||
+                              v.Nombre_Descriptivo.toLowerCase().includes(q) ||
+                              v.Fuente.toLowerCase().includes(q)
+                            );
+                          }
+                          return true;
+                        })
+                        .map((v) => (
+                          <tr key={v.N}>
+                            <td>{v.N}</td>
+                            <td>
+                              <strong style={{ color: v.En_OPT16 ? "var(--acid)" : "var(--fg)" }}>
+                                {v.Nombre_Tecnico}
+                              </strong>
+                              <div style={{ fontSize: 10, color: "var(--fg-dim)" }}>{v.Nombre_Descriptivo}</div>
+                              <div style={{ fontSize: 9.5, color: "var(--fg-dim)" }}>{v.Categoria}</div>
+                            </td>
+                            <td>
+                              <div>{v.Periodo}</div>
+                              <div style={{ fontSize: 10, color: "var(--fg-dim)" }}>
+                                {v.Resolucion_Nativa} → {v.Resolucion_Procesamiento}
+                              </div>
+                            </td>
+                            <td>
+                              <div>{v.Fuente}</div>
+                              <div style={{ color: "var(--term)", fontSize: 10, marginTop: 2 }}>{v.Formula}</div>
+                              <div style={{ color: "var(--fg-dim)", fontSize: 10, marginTop: 2 }}>
+                                {v.Justificacion_Ambiental}
+                              </div>
+                            </td>
+                            <td style={{ fontWeight: 700 }}>
+                              {v.Importancia_Permutacion_OPT16 !== null && v.Importancia_Permutacion_OPT16 !== undefined
+                                ? v.Importancia_Permutacion_OPT16.toFixed(5)
+                                : "—"}
+                            </td>
+                            <td>
+                              {v.En_OPT16 ? (
+                                <span className="gb-badge gb-badge--opt16">Seleccionada OPT16</span>
+                              ) : v.Estado_General.toLowerCase().includes("pendiente") ? (
+                                <span className="gb-badge gb-badge--pending">{v.Estado_General}</span>
+                              ) : v.Estado_General.toLowerCase().includes("descartada") ? (
+                                <span className="gb-badge gb-badge--info">{v.Estado_General}</span>
+                              ) : (
+                                <span className="gb-badge">{v.Estado_General}</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : (
+              <div className="gb-card">
+                <div className="gb-card__kicker">Trazabilidad de las 16 variables predictoras activas (OPT16)</div>
+                <table className="gb-table">
+                  <thead>
+                    <tr>
+                      <th>Variable</th>
+                      <th>Periodo / Resolución</th>
+                      <th>Fuente oficial y Fórmula / Delta</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(metrics.variables_provenance || []).map((v) => (
+                      <tr key={v.variable}>
+                        <td>
+                          <strong style={{ color: "var(--acid)" }}>{v.variable}</strong>
+                          <div style={{ fontSize: 10, color: "var(--fg-dim)" }}>{v.grupo}</div>
+                        </td>
+                        <td>
+                          <div>{v.periodo}</div>
+                          <div style={{ fontSize: 10, color: "var(--fg-dim)" }}>Resolución: {v.resolucion}</div>
+                        </td>
+                        <td>
+                          <div>{v.fuente}</div>
+                          <div style={{ color: "var(--term)", marginTop: 2 }}>{v.formula_o_delta}</div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ---------- VISTA 5: EXPERIMENTOS (Resumen, 1 055 configs, 8 Algoritmos, Evolución) ---------- */}
+        {activeNav === "experimentos" && (
+          <section className="gb-page">
+            <div className="gb-subtabs" role="tablist" aria-label="Sub-pestañas de Experimentos">
+              {(
+                [
+                  ["resumen", "1. Resumen de Investigación"],
+                  ["ranking", "2. Ranking 1 055 Configuraciones"],
+                  ["algoritmos", "3. Comparación 8 Algoritmos"],
+                  ["evolucion", "4. Evolución Metodológica"],
+                ] as const
+              ).map(([id, lbl]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={expSubTab === id}
+                  className={`gb-subtab ${expSubTab === id ? "gb-subtab--active" : ""}`}
+                  onClick={() => setExpSubTab(id)}
+                >
+                  {lbl}
+                </button>
+              ))}
             </div>
+
+            {expSubTab === "resumen" && (
+              <div className="gb-card">
+                <div className="gb-card__kicker">Resumen experimental integral · GeoBot Áncash OPT16</div>
+                <div className="gb-metric-strip" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Variables candidatas</span>
+                    <span className="gb-mini-kpi__val">{experimentsSummary?.resumen_global.variables_candidatas ?? 33}</span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Configuraciones únicas</span>
+                    <span className="gb-mini-kpi__val" style={{ color: "var(--acid)" }}>
+                      {(experimentsSummary?.resumen_global.configuraciones_unicas_totales ?? 1055).toLocaleString("es-PE")}
+                    </span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Algoritmos evaluados</span>
+                    <span className="gb-mini-kpi__val">{experimentsSummary?.resumen_global.algoritmos_evaluados ?? 8}</span>
+                  </div>
+                  <div className="gb-mini-kpi">
+                    <span className="gb-mini-kpi__lbl">Bloques espaciales 25×25 km</span>
+                    <span className="gb-mini-kpi__val">{experimentsSummary?.resumen_global.bloques_25km ?? 65}</span>
+                  </div>
+                </div>
+                <div className="gb-dl-note" style={{ marginTop: 10 }}>
+                  Muestras totales: <strong>{experimentsSummary?.resumen_global.muestras_totales ?? 340}</strong> (
+                  {experimentsSummary?.resumen_global.botaderos_oefa ?? 170} OEFA +{" "}
+                  {experimentsSummary?.resumen_global.pseudoausencias ?? 170} pseudoausencias) · Train:{" "}
+                  <strong>{experimentsSummary?.resumen_global.train ?? 267}</strong> · Test histórico:{" "}
+                  <strong>{experimentsSummary?.resumen_global.test_historico ?? 73}</strong> · Evaluaciones finalistas ×
+                  algoritmos: <strong>{experimentsSummary?.resumen_global.evaluaciones_finalistas_x_algos ?? 80}</strong>.
+                </div>
+              </div>
+            )}
+
+            {expSubTab === "ranking" && (
+              <div className="gb-card">
+                <div className="gb-split-bar" style={{ marginBottom: 10 }}>
+                  <div className="gb-card__kicker" style={{ marginBottom: 0 }}>
+                    Buscador y Ranking de 1 055 Configuraciones (Dev CV5)
+                  </div>
+                  <div className="gb-filter-bar" style={{ marginBottom: 0 }}>
+                    <input
+                      type="text"
+                      className="gb-input"
+                      placeholder="Buscar ID (ej. E04, A0434)..."
+                      value={expSearch}
+                      onChange={(e) => setExpSearch(e.target.value)}
+                      style={{ width: 190 }}
+                    />
+                    <select
+                      className="gb-select"
+                      value={expNVarsFilter}
+                      onChange={(e) => setExpNVarsFilter(e.target.value)}
+                      style={{ width: 130 }}
+                    >
+                      <option value="all">Todas N_Vars</option>
+                      <option value="12">12 vars</option>
+                      <option value="16">16 vars</option>
+                      <option value="17">17 vars</option>
+                      <option value="18">18 vars</option>
+                      <option value="24">24 vars</option>
+                    </select>
+                    <button
+                      type="button"
+                      className={`gb-subtab ${expParetoOnly ? "gb-subtab--active" : ""}`}
+                      onClick={() => setExpParetoOnly((p) => !p)}
+                    >
+                      Solo Frontera Pareto
+                    </button>
+                  </div>
+                </div>
+
+                {experimentsSummary ? (
+                  <div style={{ overflowX: "auto" }}>
+                    <table className="gb-table">
+                      <thead>
+                        <tr>
+                          <th>ID</th>
+                          <th>Lote</th>
+                          <th>N_Vars</th>
+                          <th>CV ROC-AUC</th>
+                          <th>CV F1</th>
+                          <th>CV Error</th>
+                          <th>Pareto</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {experimentsSummary.configuraciones_1055
+                          .filter((row) => {
+                            if (expParetoOnly && !row.pareto) return false;
+                            if (expNVarsFilter !== "all" && String(row.n_vars) !== expNVarsFilter) return false;
+                            if (expSearch.trim() && !row.id.toLowerCase().includes(expSearch.trim().toLowerCase())) {
+                              return false;
+                            }
+                            return true;
+                          })
+                          .sort((a, b) => b.cv_rocauc - a.cv_rocauc)
+                          .slice(0, 80)
+                          .map((row) => (
+                            <tr key={row.id}>
+                              <td><strong style={{ color: "var(--acid)" }}>{row.id}</strong></td>
+                              <td style={{ fontSize: 10.5, color: "var(--fg-dim)" }}>{row.lote}</td>
+                              <td>{row.n_vars}</td>
+                              <td style={{ color: "var(--term)", fontWeight: 700 }}>{row.cv_rocauc.toFixed(4)}</td>
+                              <td>{row.cv_f1.toFixed(4)}</td>
+                              <td>{row.cv_error.toFixed(4)}</td>
+                              <td>
+                                {row.pareto ? <span className="gb-badge gb-badge--pareto">Pareto</span> : "—"}
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p style={{ fontSize: 11.5, color: "var(--fg-dim)" }}>Cargando configuraciones...</p>
+                )}
+              </div>
+            )}
+
+            {expSubTab === "algoritmos" && (
+              <div className="gb-card">
+                <div className="gb-split-bar" style={{ marginBottom: 10 }}>
+                  <div className="gb-card__kicker" style={{ marginBottom: 0 }}>
+                    Comparación de 8 Algoritmos ({algorithmsData?.total_evaluaciones ?? 80} evaluaciones)
+                  </div>
+                  {algorithmsData && (
+                    <div className="gb-filter-bar" style={{ marginBottom: 0 }}>
+                      <select
+                        className="gb-select"
+                        value={algoFilter}
+                        onChange={(e) => setAlgoFilter(e.target.value)}
+                        style={{ width: 185 }}
+                      >
+                        <option value="all">Todos los algoritmos (8)</option>
+                        {Array.from(new Set(algorithmsData.evaluaciones.map((e) => e.Algoritmo))).map((a) => (
+                          <option key={a} value={a}>{a}</option>
+                        ))}
+                      </select>
+                      <select
+                        className="gb-select"
+                        value={finalistFilter}
+                        onChange={(e) => setFinalistFilter(e.target.value)}
+                        style={{ width: 170 }}
+                      >
+                        <option value="all">Todos los finalistas (10)</option>
+                        {Array.from(new Set(algorithmsData.evaluaciones.map((e) => e.Finalista))).map((f) => (
+                          <option key={f} value={f}>{f}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {algorithmsData && (
+                  <div style={{ overflowX: "auto" }}>
+                    <table className="gb-table">
+                      <thead>
+                        <tr>
+                          <th>Rank</th>
+                          <th>Finalista</th>
+                          <th>Vars</th>
+                          <th>Algoritmo</th>
+                          <th>Dev ROC-AUC</th>
+                          <th>Full ROC-AUC</th>
+                          <th>Full F1</th>
+                          <th>Full Kappa</th>
+                          <th>Full MCC</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {algorithmsData.evaluaciones
+                          .filter((e) => (algoFilter === "all" || e.Algoritmo === algoFilter) && (finalistFilter === "all" || e.Finalista === finalistFilter))
+                          .map((ev) => (
+                            <tr key={`${ev.Rank_80}-${ev.Finalista}-${ev.Algoritmo}`}>
+                              <td>#{ev.Rank_80}</td>
+                              <td><strong>{ev.Finalista}</strong></td>
+                              <td>{ev.N_Vars}</td>
+                              <td>{ev.Algoritmo}</td>
+                              <td>{ev.Dev_ROCAUC.toFixed(4)}</td>
+                              <td style={{ color: "var(--term)", fontWeight: 700 }}>{ev.Full_ROCAUC.toFixed(4)}</td>
+                              <td>{ev.Full_F1.toFixed(4)}</td>
+                              <td>{ev.Full_Kappa.toFixed(4)}</td>
+                              <td>{ev.Full_MCC.toFixed(4)}</td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {expSubTab === "evolucion" && (
+              <div className="gb-card">
+                <div className="gb-card__kicker">
+                  Evolución metodológica: REF17 → 33V → E04 → OPT16 → ATL17
+                </div>
+                <div className="gb-timeline">
+                  {[
+                    {
+                      id: "REF17 (17V)",
+                      title: "Modelo Base Original",
+                      desc: "Publicado inicialmente en Railway. Conserva redundancias LST_C/Anom_Termica (r=1.0) y NDBI/BSI (r=0.9778).",
+                      active: false,
+                    },
+                    {
+                      id: "33V (Candidatas)",
+                      title: "Expansión y 1 055 Configs",
+                      desc: "Evaluación sistemática de 33 variables ambientales, 1 055 subconjuntos y 8 algoritmos sobre 65 bloques de 25×25 km.",
+                      active: false,
+                    },
+                    {
+                      id: "E04 (18V)",
+                      title: "Base17 + Cob_Disp_Adec",
+                      desc: "Incorpora gestión de residuos sólidos (Cob_Disp_Adec), elevando exactitud histórica a 97.26%, aún con VIF = ∞.",
+                      active: false,
+                    },
+                    {
+                      id: "OPT16 (16V)",
+                      title: "Modelo Activo Definitivo",
+                      desc: "Elimina NDBI y Anom_Termica regional (VIF ∞ → 2.93). Supera a REF17 en Hist73 (97.26%), Dev CV5 (0.9411), Full CV5 (0.9527) y Nested 5×4 (0.9497).",
+                      active: true,
+                    },
+                    {
+                      id: "ATL17 (17V)",
+                      title: "Propuesto Anom. Local (1 dic)",
+                      desc: "OPT16 + Anom_Termica_Local (anillo 150–1500 m). Pendiente de validación; no reutiliza métricas de OPT16.",
+                      active: false,
+                    },
+                  ].map((step) => (
+                    <div key={step.id} className={`gb-timeline-step ${step.active ? "gb-timeline-step--active" : ""}`}>
+                      <div className="gb-timeline-step__id">{step.id}</div>
+                      <div className="gb-timeline-step__title">{step.title}</div>
+                      <div className="gb-timeline-step__desc">{step.desc}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
       </main>
@@ -2903,6 +3653,7 @@ export function GeoBotAncash() {
             ["validacion", "Validación"],
             ["modelo", "Modelo IA"],
             ["metodologia", "Metodología"],
+            ["experimentos", "Experimentos"],
           ] as [NavSection, string][]
         ).map(([id, label]) => (
           <button
@@ -2916,7 +3667,7 @@ export function GeoBotAncash() {
         ))}
       </nav>
 
-      {/* ==================== MODAL: DETALLE DE LAS 17 VARIABLES ==================== */}
+      {/* ==================== MODAL: DETALLE DE LAS 16 VARIABLES (OPT16) ==================== */}
       {showVarsModal && evalResult?.has_data && evalResult.variables && (
         <div
           className="gb-modal-backdrop"
@@ -2930,7 +3681,8 @@ export function GeoBotAncash() {
           <div className="gb-modal">
             <div className="gb-modal__head">
               <h2 id="vars-modal-title" className="gb-modal__title">
-                Detalle de las 17 variables · {selectedLabel || evalResult.province}
+                Detalle de las 16 variables activas ({evalResult.model_version || "OPT16"}) ·{" "}
+                {selectedLabel || evalResult.province}
               </h2>
               <button type="button" className="gb-btn" onClick={() => setShowVarsModal(false)}>
                 ✕ Cerrar
@@ -2952,14 +3704,46 @@ export function GeoBotAncash() {
               )}
             </div>
 
-            <div className="gb-vars-grid">
-              {Object.entries(evalResult.variables).map(([k, v]) => (
-                <div key={k} className="gb-var-item">
-                  <span className="gb-var-item__k">{k}</span>
-                  <span className="gb-var-item__v">{v === null ? "—" : v}</span>
-                </div>
-              ))}
+            <div className="gb-vars-section-title">
+              <span>16 variables predictoras activas en RF OPT16</span>
+              <span className="gb-badge gb-badge--opt16">VIF máx = 2.93</span>
             </div>
+            <div className="gb-vars-grid">
+              {Object.entries(evalResult.variables)
+                .filter(([k]) => !INFORMATIVE_ONLY_VARS.has(k))
+                .map(([k, v]) => {
+                  const isCob = k === "Cob_Disp_Adec";
+                  return (
+                    <div key={k} className={`gb-var-item ${isCob ? "gb-var-item--highlight" : ""}`}>
+                      <span className="gb-var-item__k">
+                        {isCob ? "Cob_Disp_Adec (%)" : k}
+                      </span>
+                      <span className="gb-var-item__v">
+                        {v === null ? "—" : isCob ? `${Number(v).toFixed(2)}%` : v}
+                      </span>
+                    </div>
+                  );
+                })}
+            </div>
+
+            {Object.entries(evalResult.variables).some(([k]) => INFORMATIVE_ONLY_VARS.has(k)) && (
+              <>
+                <div className="gb-vars-section-title">
+                  <span>Capas informativas (fuera del RF por colinealidad)</span>
+                  <span className="gb-badge gb-badge--info">Solo referencia</span>
+                </div>
+                <div className="gb-vars-grid">
+                  {Object.entries(evalResult.variables)
+                    .filter(([k]) => INFORMATIVE_ONLY_VARS.has(k))
+                    .map(([k, v]) => (
+                      <div key={k} className="gb-var-item gb-var-item--info">
+                        <span className="gb-var-item__k">{k} (informativa)</span>
+                        <span className="gb-var-item__v">{v === null ? "—" : v}</span>
+                      </div>
+                    ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -2991,8 +3775,10 @@ export function GeoBotAncash() {
                 vivo la probabilidad del Random Forest (100 árboles) y su perfil ambiental.
               </p>
               <p style={{ margin: 0 }}>
-                <strong style={{ color: "var(--fg)" }}>2. 18 capas GEE:</strong> desde <em>Capas temáticas</em> puedes
-                visualizar la susceptibilidad y las 17 variables predictoras directamente desde Google Earth Engine.
+                <strong style={{ color: "var(--fg)" }}>2. Capas GEE (OPT16 + informativas):</strong> desde{" "}
+                <em>Capas temáticas</em> puedes visualizar la susceptibilidad, las 16 variables activas del Random Forest
+                OPT16 (incluyendo <code>Cob_Disp_Adec</code>) y las 2 capas informativas (<code>NDBI</code> y{" "}
+                <code>Anom_Termica</code>, excluidas del RF por colinealidad).
               </p>
               <p style={{ margin: 0 }}>
                 <strong style={{ color: "var(--fg)" }}>3. Descargas SIG en EPSG:32718:</strong> usa el botón superior
@@ -3022,7 +3808,7 @@ export function GeoBotAncash() {
             <p style={{ margin: "0 0 10px", fontSize: 12, lineHeight: 1.55 }}>
               {pendingQuotaAction === "sync"
                 ? "Vas a ejecutar «Re-sincronizar caché» en Google Earth Engine (geobot-ancash-2026), lo cual re-entrena los 100 árboles del Random Forest y consume cuota EECU compartida del grupo."
-                : "Vas a ejecutar «Exportar Asset 30 m» en Google Earth Engine (geobot-ancash-2026), lo cual recalcula el mapa de 17 variables de todo Áncash y consume cuota EECU compartida del grupo."}
+                : "Vas a ejecutar «Exportar Asset 30 m» en Google Earth Engine (geobot-ancash-2026), lo cual recalcula el mapa de 16 variables (OPT16) de todo Áncash y consume cuota EECU compartida del grupo."}
             </p>
             <div className="gb-dl-note" style={{ marginTop: 0 }}>
               Para explorar el mapa, cambiar capas, descargar archivos SIG, evaluar puntos o inspeccionar los árboles{" "}

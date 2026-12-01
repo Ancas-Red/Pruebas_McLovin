@@ -1,0 +1,52 @@
+{
+  "fuentes": [
+    {
+      "nombre": "OEFA — Inventario Nacional de Áreas Degradadas por Residuos Sólidos",
+      "resolucion": "Res. N.° 00039-2026-OEFA/DSIS",
+      "registros": "170 botaderos en Áncash + 14 rellenos sanitarios (PIFA)",
+      "uso": "Etiqueta clase 1 y distancias a rellenos"
+    },
+    {
+      "nombre": "MINAM / SIGERSOL 2023",
+      "resolucion": "Distrital (166 distritos de Áncash)",
+      "registros": "Cobertura de disposición adecuada (%), generación y disposición inadecuada",
+      "uso": "Variable Cob_Disp_Adec (clave en E04/OPT16/ATL17)"
+    },
+    {
+      "nombre": "Copernicus Sentinel-2 SR Harmonized",
+      "resolucion": "10 m / 20 m (procesado 30 m)",
+      "registros": "533 escenas 2025 + 334 escenas 2020",
+      "uso": "NDVI, BSI, Delta_NDVI, Delta_BSI"
+    },
+    {
+      "nombre": "USGS Landsat 8/9 Collection 2 Level 2 (ST_B10)",
+      "resolucion": "100 m nativa térmica (30 m C2 L2)",
+      "registros": "134 escenas",
+      "uso": "LST_C, Delta_LST y propuesta Anom_Termica_Local"
+    },
+    {
+      "nombre": "USGS SRTM GL1",
+      "resolucion": "30 m",
+      "registros": "DEM Áncash",
+      "uso": "Pendiente, Elevación, Curvatura, Rugosidad, Prof_Quebrada"
+    },
+    {
+      "nombre": "Google Dynamic World V1",
+      "resolucion": "10 m",
+      "registros": "Moda 2023–2024",
+      "uso": "Uso_Suelo"
+    },
+    {
+      "nombre": "WorldPop Global Project",
+      "resolucion": "100 m",
+      "registros": "2015 y 2020",
+      "uso": "Densidad_Pob, Pob_Influencia_1km, Delta_Pob"
+    },
+    {
+      "nombre": "OpenStreetMap / INEI / IGN / ANA",
+      "resolucion": "Vector",
+      "registros": "27 742 tramos viales, 20 provincias, 166 distritos, hidrografía, mercados (107), zonas industriales (250)",
+      "uso": "Distancias euclidianas y límites administrativos"
+    }
+  ]
+}

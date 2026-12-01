@@ -1,0 +1,67 @@
+{
+  "version_paquete": "3.0-pre-01dic",
+  "fecha_generacion": "2026-11-30",
+  "proyecto_gee": "geobot-ancash-2026",
+  "modelos": [
+    {
+      "id": "REF17",
+      "nombre": "GeoBot_Ancash_17V_Original",
+      "n_vars": 17,
+      "estado": "OPERATIVO_EN_RAILWAY",
+      "motor_oficial": "GEE ee.Classifier.smileRandomForest",
+      "asset_gee": "projects/geobot-ancash-2026/assets/GeoBot_Ancash_17Vars_Stack_30m_v170",
+      "cumple_ga144_grupos": true,
+      "notas": "Modelo actualmente publicado en producción; conserva redundancias LST_C/Anom_Termica (r=1.0) y NDBI/BSI (r=0.9778)."
+    },
+    {
+      "id": "OPT16",
+      "nombre": "5_E04_Sin_AnomTerm_y_NDBI_16V",
+      "n_vars": 16,
+      "estado": "CANDIDATO_RESPALDO_EVALUADO",
+      "motor_oficial": "Evaluado Python local (pendiente GEE smileRF 1 dic)",
+      "asset_gee": null,
+      "cumple_ga144_grupos": true,
+      "notas": "Respaldo inmediato sin colinealidad (VIF máx=2.93), supera a REF17 en prueba histórica (97.26%), Dev CV5 (0.9411), Full CV5 (0.9527) y Nested 5x4 (0.9497)."
+    },
+    {
+      "id": "ATL17",
+      "nombre": "GeoBot_Ancash_17V_Optimizado_AnomLocal",
+      "n_vars": 17,
+      "estado": "CANDIDATO_PRIORITARIO_PENDIENTE_01DIC",
+      "motor_oficial": "Pendiente evaluación 1 dic (GEE + Python)",
+      "asset_gee": null,
+      "cumple_ga144_grupos": true,
+      "notas": "NO asignar métricas de OPT16. Sujeto a evaluación de Anom_Termica_Local (anillo 150-1500m) el 1 de diciembre."
+    },
+    {
+      "id": "E04",
+      "nombre": "Base17_mas_Cob_Disp_Adec_18V",
+      "n_vars": 18,
+      "estado": "EXPERIMENTAL_EVALUADO",
+      "motor_oficial": "Python local (pendiente GEE 1 dic)",
+      "asset_gee": null,
+      "cumple_ga144_grupos": true,
+      "notas": "Precursor de OPT16; mantiene redundancias VIF=infinito."
+    },
+    {
+      "id": "A0434",
+      "nombre": "A0434_24V_MaxROCAUC",
+      "n_vars": 24,
+      "estado": "EXPERIMENTAL_EVALUADO",
+      "motor_oficial": "Python local (Ensemble 0.9591 / RF 0.9529)",
+      "asset_gee": null,
+      "cumple_ga144_grupos": true,
+      "notas": "Mayor ROC-AUC entre las 1 000 configuraciones y 80 evaluaciones de algoritmos; 23 variables activas al excluir Expansion_Urbana."
+    },
+    {
+      "id": "E34",
+      "nombre": "Top_12_Permutacion_CV_E34",
+      "n_vars": 12,
+      "estado": "EXPERIMENTAL_EVALUADO",
+      "motor_oficial": "Validado GEE smileRF (0.9849 / 89.04%) y Python",
+      "asset_gee": null,
+      "cumple_ga144_grupos": false,
+      "notas": "Modelo parsimonioso de 12V; omite grupos térmicos y NDVI solicitados por GA144."
+    }
+  ]
+}

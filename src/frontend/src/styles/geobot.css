@@ -1611,3 +1611,144 @@
   font-size: 9.5px;
   color: var(--fg-dim);
 }
+
+
+/* ==================== EXTENSIONES OPT16 & EXPERIMENTOS ==================== */
+.gb-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.gb-subtab {
+  background: rgba(12, 24, 16, 0.9);
+  border: 1px solid #26412e;
+  color: var(--fg-dim);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gb-subtab:hover {
+  border-color: var(--term);
+  color: var(--fg);
+}
+
+.gb-subtab--active {
+  background: rgba(57, 224, 138, 0.14);
+  border-color: var(--term);
+  color: var(--acid);
+}
+
+.gb-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.gb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid #2f4d38;
+  background: rgba(15, 29, 20, 0.92);
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+
+.gb-badge--opt16 {
+  border-color: rgba(57, 224, 138, 0.5);
+  background: rgba(57, 224, 138, 0.12);
+  color: var(--term);
+}
+
+.gb-badge--pareto {
+  border-color: rgba(216, 255, 51, 0.55);
+  background: rgba(216, 255, 51, 0.11);
+  color: var(--acid);
+}
+
+.gb-badge--info {
+  border-color: rgba(255, 176, 32, 0.45);
+  background: rgba(255, 176, 32, 0.1);
+  color: var(--warn);
+}
+
+.gb-badge--pending {
+  border-color: rgba(255, 107, 74, 0.45);
+  background: rgba(255, 107, 74, 0.1);
+  color: var(--ember);
+}
+
+.gb-vars-section-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg-dim);
+  margin: 12px 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gb-var-item--highlight {
+  border-color: rgba(57, 224, 138, 0.5);
+  background: rgba(57, 224, 138, 0.08);
+}
+
+.gb-var-item--info {
+  border-color: rgba(255, 176, 32, 0.35);
+  background: rgba(255, 176, 32, 0.05);
+}
+
+.gb-timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.gb-timeline-step {
+  background: rgba(11, 22, 15, 0.92);
+  border: 1px solid #243c2b;
+  border-radius: 10px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gb-timeline-step--active {
+  border-color: var(--term);
+  box-shadow: 0 0 0 1px rgba(57, 224, 138, 0.25);
+}
+
+.gb-timeline-step__id {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--acid);
+}
+
+.gb-timeline-step__title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.gb-timeline-step__desc {
+  font-size: 10.5px;
+  color: var(--fg-dim);
+  line-height: 1.45;
+}

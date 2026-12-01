@@ -1,0 +1,51 @@
+{
+  "version_paquete": "3.0-DEFINITIVO-01DIC2026",
+  "fecha": "2026-12-01",
+  "modelo_definitivo_seleccionado": "OPT16",
+  "capa_ambiental_complementaria": "Anom_Termica_Local (AT03 anillo 150-1500m, independiente del RF)",
+  "total_configuraciones_unicas_verificadas": 9907,
+  "asset_definitivo_gee": "projects/geobot-ancash-2026/assets/experimental_v33/GeoBot_Ancash_OPT16_Definitivo_Stack_30m_v2",
+  "asset_respaldo_rollback": "projects/geobot-ancash-2026/assets/GeoBot_Ancash_17Vars_Stack_30m_v170",
+  "metricas_gee_smileRF_OPT16": {
+    "accuracy": 0.958904,
+    "error_rate": 0.041096,
+    "roc_auc": 0.995475,
+    "f1": 0.96,
+    "kappa": 0.917885,
+    "precision": 1.0,
+    "recall": 0.923077,
+    "specificity": 1.0,
+    "VN": 34,
+    "FP": 0,
+    "FN": 3,
+    "VP": 36,
+    "cm": [
+      [
+        34,
+        0
+      ],
+      [
+        3,
+        36
+      ]
+    ]
+  },
+  "metricas_python_OPT16": {
+    "Hist73_Acc": 0.9726,
+    "Hist73_ROCAUC": 0.997,
+    "DevCV5_ROCAUC": 0.9411,
+    "FullCV5_ROCAUC": 0.9527,
+    "Nested5x4_ROCAUC": 0.9497,
+    "Max_VIF": 2.93,
+    "Moran_I": 0.0249,
+    "Moran_p": 0.318
+  },
+  "alternativa_experimental_ATL17": {
+    "n_vars": 17,
+    "Max_VIF": 4.77,
+    "DevCV5_Error": 0.1086,
+    "FullCV5_ROCAUC": 0.9502,
+    "Nested5x4_ROCAUC": 0.9492,
+    "estado": "EVALUADA_NO_SELECCIONADA_COMO_RF_DEFINITIVO"
+  }
+}
