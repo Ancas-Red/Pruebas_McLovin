@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: geobot-ancash-web
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: geobot-ancash
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: GEE_PROJECT_ID
+        value: geobot-ancash-2026
+      - key: GEOBOT_ASSETS_PREFIX
+        value: projects/geobot-ancash-2026/assets
+      - key: GEOBOT_STACK_ASSET_ID
+        value: projects/geobot-ancash-2026/assets/experimental_v33/GeoBot_Ancash_OPT16_Definitivo_Stack_30m_v2
+      - key: GEOBOT_BACKGROUND_POINTS
+        value: "170"
+      - key: GEOBOT_PUBLIC_READONLY
+        value: "1"
+      - key: GEE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
