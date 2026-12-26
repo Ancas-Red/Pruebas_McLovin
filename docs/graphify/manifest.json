@@ -1,0 +1,773 @@
+{
+  "compartir_publico.ps1": {
+    "mtime": 1795864449.2192194,
+    "seen": 1798304699.1951184,
+    "ast_hash": "9314cd9bbe693f0de0263fd9647a6061",
+    "semantic_hash": "9314cd9bbe693f0de0263fd9647a6061"
+  },
+  "data/fixtures/activity_daily.json": {
+    "mtime": 1795840329.6903937,
+    "seen": 1798304699.1951184,
+    "ast_hash": "d62bb3ddad6dae749993e18ed1fbe859",
+    "semantic_hash": "d62bb3ddad6dae749993e18ed1fbe859",
+    "ast_empty": true
+  },
+  "data/fixtures/activity_summary.json": {
+    "mtime": 1795840329.6909132,
+    "seen": 1798304699.1951184,
+    "ast_hash": "af1e134fb20f22560a98109008df1b43",
+    "semantic_hash": "af1e134fb20f22560a98109008df1b43",
+    "ast_empty": true
+  },
+  "data/fixtures/conditions_assessment.json": {
+    "mtime": 1795840329.6914406,
+    "seen": 1798304699.1951184,
+    "ast_hash": "db4645b32baa16129d99f851f5ecedc1",
+    "semantic_hash": "db4645b32baa16129d99f851f5ecedc1",
+    "ast_empty": true
+  },
+  "data/fixtures/generate_fixtures.py": {
+    "mtime": 1795840329.6920133,
+    "seen": 1798304699.1951184,
+    "ast_hash": "3eb2775bb2fddf99954c56b00706be68",
+    "semantic_hash": "3eb2775bb2fddf99954c56b00706be68"
+  },
+  "data/fixtures/metadata.json": {
+    "mtime": 1795840329.6920133,
+    "seen": 1798304699.1951184,
+    "ast_hash": "ac9b29bc5c706ecac0bc347867939ecb",
+    "semantic_hash": "ac9b29bc5c706ecac0bc347867939ecb",
+    "ast_empty": true
+  },
+  "data/fixtures/sensor_comparison.json": {
+    "mtime": 1795840329.6925945,
+    "seen": 1798304699.1951184,
+    "ast_hash": "81f7e24b7a2ee14aefa7b80a8c28a40a",
+    "semantic_hash": "81f7e24b7a2ee14aefa7b80a8c28a40a",
+    "ast_empty": true
+  },
+  "data/processed/geobot/model_cache.json": {
+    "mtime": 1798305070.0438182,
+    "seen": 1798305227.4541662,
+    "ast_hash": "07caf594bf0cbc4f77f54fe1c83dbd56",
+    "semantic_hash": "07caf594bf0cbc4f77f54fe1c83dbd56",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/algorithm_comparison.json": {
+    "mtime": 1796026170.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "254ad0e6d5a61185e282fbb4717d4169",
+    "semantic_hash": "254ad0e6d5a61185e282fbb4717d4169",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/correlation_vif.json": {
+    "mtime": 1796026168.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "01903d2fd07c08f85dc483321c05dcdd",
+    "semantic_hash": "01903d2fd07c08f85dc483321c05dcdd",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/data_sources.json": {
+    "mtime": 1796026170.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "38aa4fb5c4db60c67fe83d1c06043aa2",
+    "semantic_hash": "38aa4fb5c4db60c67fe83d1c06043aa2",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/experiments_summary.json": {
+    "mtime": 1796026170.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "e88eeb7a460b78d2a94a331a0474b5a5",
+    "semantic_hash": "e88eeb7a460b78d2a94a331a0474b5a5",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/geobot_ai_context.json": {
+    "mtime": 1796026170.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "b5015616ec12ac6532858651e0330cb3",
+    "semantic_hash": "b5015616ec12ac6532858651e0330cb3",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/model_metrics.json": {
+    "mtime": 1796026168.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "f8e30b03c34ee1ea4e08cdd3d212d468",
+    "semantic_hash": "f8e30b03c34ee1ea4e08cdd3d212d468",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/model_predictors.json": {
+    "mtime": 1796026168.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "6aa3406f2db6a2f3501842cb7cfd1aad",
+    "semantic_hash": "6aa3406f2db6a2f3501842cb7cfd1aad",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/model_registry.json": {
+    "mtime": 1796026168.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "ecb76230e5ca2e5f6fafa3f93f268a01",
+    "semantic_hash": "ecb76230e5ca2e5f6fafa3f93f268a01",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/model_registry_definitivo_OPT16.json": {
+    "mtime": 1796127158.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "a1fcf6a774f3d368d2ed09f52462df3a",
+    "semantic_hash": "a1fcf6a774f3d368d2ed09f52462df3a",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/variable_catalog.json": {
+    "mtime": 1796026168.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "25d7cd9e2a9bffde47a9e70a8699c31e",
+    "semantic_hash": "25d7cd9e2a9bffde47a9e70a8699c31e",
+    "ast_empty": true
+  },
+  "data/processed/geobot/opt16/variable_importance.json": {
+    "mtime": 1796026168.0,
+    "seen": 1798304699.1951184,
+    "ast_hash": "66c795263241b13e858f79a720bfefae",
+    "semantic_hash": "66c795263241b13e858f79a720bfefae",
+    "ast_empty": true
+  },
+  "data/processed/geobot/overlays/overlays_meta.json": {
+    "mtime": 1796138601.7718291,
+    "seen": 1798304699.1951184,
+    "ast_hash": "5ee7ad61e671c2c9e9f1491a6ec7f896",
+    "semantic_hash": "5ee7ad61e671c2c9e9f1491a6ec7f896",
+    "ast_empty": true
+  },
+  "data/processed/geobot/sample_predictions.json": {
+    "mtime": 1795873765.395321,
+    "seen": 1798304699.1951184,
+    "ast_hash": "8eddc88b3866b53fc4e4d2fac3459fd6",
+    "semantic_hash": "8eddc88b3866b53fc4e4d2fac3459fd6",
+    "ast_empty": true
+  },
+  "data/processed/geobot/susceptibilidad_overlay.json": {
+    "mtime": 1796141006.2364187,
+    "seen": 1798304699.1951184,
+    "ast_hash": "44d60843902e397e74cb2c9bd58122d1",
+    "semantic_hash": "44d60843902e397e74cb2c9bd58122d1",
+    "ast_empty": true
+  },
+  "data/processed/metadata.json": {
+    "mtime": 1795840329.6941917,
+    "seen": 1798304699.1951184,
+    "ast_hash": "3087cc40635cd2abab39d4828af5caed",
+    "semantic_hash": "3087cc40635cd2abab39d4828af5caed",
+    "ast_empty": true
+  },
+  "data/processed/spread_forecasts.json": {
+    "mtime": 1795840329.6979442,
+    "seen": 1798304699.1951184,
+    "ast_hash": "b782d01a6b5bf6618ef72d0744082a84",
+    "semantic_hash": "b782d01a6b5bf6618ef72d0744082a84",
+    "ast_empty": true
+  },
+  "render.yaml": {
+    "mtime": 1798305070.1010742,
+    "seen": 1798305227.4601665,
+    "ast_hash": "201ba6f7940ad18eb1bc6103ecb7a7e1",
+    "semantic_hash": "201ba6f7940ad18eb1bc6103ecb7a7e1"
+  },
+  "src/__init__.py": {
+    "mtime": 1795840329.7792022,
+    "seen": 1798304699.1951184,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/analytics/__init__.py": {
+    "mtime": 1795840329.7804644,
+    "seen": 1798304699.1961617,
+    "ast_hash": "27fae9bb629ce4d1e628336f078bd182",
+    "semantic_hash": "27fae9bb629ce4d1e628336f078bd182"
+  },
+  "src/analytics/anomalies.py": {
+    "mtime": 1795840329.7804644,
+    "seen": 1798304699.1961617,
+    "ast_hash": "d41b7076264f8c3099c17959b73da223",
+    "semantic_hash": "d41b7076264f8c3099c17959b73da223"
+  },
+  "src/analytics/azure_sync.py": {
+    "mtime": 1795840329.7810242,
+    "seen": 1798304699.1961617,
+    "ast_hash": "9f71e5a1671c5d2499b8f404c1f7b2d4",
+    "semantic_hash": "9f71e5a1671c5d2499b8f404c1f7b2d4"
+  },
+  "src/analytics/decision_rules.py": {
+    "mtime": 1795840329.7815526,
+    "seen": 1798304699.1961617,
+    "ast_hash": "c989bf1fdd11f58baeff010eec3f5d38",
+    "semantic_hash": "c989bf1fdd11f58baeff010eec3f5d38"
+  },
+  "src/analytics/firms_to_daily_activity.py": {
+    "mtime": 1795840329.7821105,
+    "seen": 1798304699.1961617,
+    "ast_hash": "61cc85709aead81e18f65fd69659a19d",
+    "semantic_hash": "61cc85709aead81e18f65fd69659a19d"
+  },
+  "src/analytics/hotspots_geojson.py": {
+    "mtime": 1795840329.7821105,
+    "seen": 1798304699.1967728,
+    "ast_hash": "e35d658f78a850f2fc26f2722808af54",
+    "semantic_hash": "e35d658f78a850f2fc26f2722808af54"
+  },
+  "src/analytics/metrics.py": {
+    "mtime": 1795840329.7826455,
+    "seen": 1798304699.1967728,
+    "ast_hash": "56403f1b151fc6413642a1a61b34871d",
+    "semantic_hash": "56403f1b151fc6413642a1a61b34871d"
+  },
+  "src/analytics/r2_sync.py": {
+    "mtime": 1795840329.783216,
+    "seen": 1798304699.1967728,
+    "ast_hash": "d9ee6ef0eb8a06765d47fa5c54404b1c",
+    "semantic_hash": "d9ee6ef0eb8a06765d47fa5c54404b1c"
+  },
+  "src/analytics/run_pipeline.py": {
+    "mtime": 1795840329.783216,
+    "seen": 1798304699.1967728,
+    "ast_hash": "5c04a8a15fdf0c6568d44a7ce8a75190",
+    "semantic_hash": "5c04a8a15fdf0c6568d44a7ce8a75190"
+  },
+  "src/analytics/sensor_comparison.py": {
+    "mtime": 1795840329.7837813,
+    "seen": 1798304699.1967728,
+    "ast_hash": "f62f95e14195acb465583d41ad0cdc17",
+    "semantic_hash": "f62f95e14195acb465583d41ad0cdc17"
+  },
+  "src/analytics/spread_model.py": {
+    "mtime": 1795840329.784364,
+    "seen": 1798304699.1967728,
+    "ast_hash": "5bd0493904b52d52f383acfd41ec4a16",
+    "semantic_hash": "5bd0493904b52d52f383acfd41ec4a16"
+  },
+  "src/backend/__init__.py": {
+    "mtime": 1795840329.7855144,
+    "seen": 1798304699.1967728,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/backend/app/__init__.py": {
+    "mtime": 1795840329.7855144,
+    "seen": 1798304699.1967728,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "src/backend/app/geobot_main.py": {
+    "mtime": 1798305070.0322807,
+    "seen": 1798305227.4601665,
+    "ast_hash": "6add293d40af43492b74394c497264da",
+    "semantic_hash": "6add293d40af43492b74394c497264da"
+  },
+  "src/backend/app/main.py": {
+    "mtime": 1795849237.5486035,
+    "seen": 1798304699.1967728,
+    "ast_hash": "4028ce70c1c2169ef63c9fa9c3db581b",
+    "semantic_hash": "4028ce70c1c2169ef63c9fa9c3db581b"
+  },
+  "src/backend/app/routers/__init__.py": {
+    "mtime": 1795842113.6661024,
+    "seen": 1798304699.1967728,
+    "ast_hash": "c05ffe767f11c39579d337594cf19504",
+    "semantic_hash": "c05ffe767f11c39579d337594cf19504"
+  },
+  "src/backend/app/routers/geobot.py": {
+    "mtime": 1798305070.0179477,
+    "seen": 1798305227.4601665,
+    "ast_hash": "aef07d6b1c44176e3ea9ebc7fef8ed3c",
+    "semantic_hash": "aef07d6b1c44176e3ea9ebc7fef8ed3c"
+  },
+  "src/backend/app/services/geobot_chat.py": {
+    "mtime": 1798305070.0261526,
+    "seen": 1798305227.4601665,
+    "ast_hash": "f9b2d1d00e369c823375e65f3aea339f",
+    "semantic_hash": "f9b2d1d00e369c823375e65f3aea339f"
+  },
+  "src/backend/app/services/gis_export.py": {
+    "mtime": 1795871753.9717028,
+    "seen": 1798304699.1978822,
+    "ast_hash": "90785a895d2feb15c2b29c3834c8ddc5",
+    "semantic_hash": "90785a895d2feb15c2b29c3834c8ddc5"
+  },
+  "src/backend/app/services/rf_analytics.py": {
+    "mtime": 1795873815.0141866,
+    "seen": 1798304699.1978822,
+    "ast_hash": "0d6d9651687b73e63b483cb3bde32fe4",
+    "semantic_hash": "0d6d9651687b73e63b483cb3bde32fe4"
+  },
+  "src/dev.ps1": {
+    "mtime": 1795840329.7883062,
+    "seen": 1798304699.1985219,
+    "ast_hash": "4b120eae8e0a25ce1bec58d4683d87d8",
+    "semantic_hash": "4b120eae8e0a25ce1bec58d4683d87d8"
+  },
+  "src/dev.sh": {
+    "mtime": 1795840329.7888324,
+    "seen": 1798304699.1985219,
+    "ast_hash": "79a678e80aa6c27cc80468298292ae16",
+    "semantic_hash": "79a678e80aa6c27cc80468298292ae16"
+  },
+  "src/frontend/package.json": {
+    "mtime": 1795840329.789902,
+    "seen": 1798304699.1985219,
+    "ast_hash": "367b1028f8ce0339ae38cac05b2ddcec",
+    "semantic_hash": "367b1028f8ce0339ae38cac05b2ddcec"
+  },
+  "src/frontend/src/App.tsx": {
+    "mtime": 1795872014.2155745,
+    "seen": 1798304699.1985219,
+    "ast_hash": "2496defb29110ca069e421cc6fc5f44d",
+    "semantic_hash": "2496defb29110ca069e421cc6fc5f44d"
+  },
+  "src/frontend/src/api/client.ts": {
+    "mtime": 1795848156.2509592,
+    "seen": 1798304699.1985219,
+    "ast_hash": "94e0cd0b8ea36b5ed6e553005088a552",
+    "semantic_hash": "94e0cd0b8ea36b5ed6e553005088a552"
+  },
+  "src/frontend/src/api/geobot.ts": {
+    "mtime": 1796138287.464817,
+    "seen": 1798304699.1985219,
+    "ast_hash": "3143e003652e848f6ced092f496a405a",
+    "semantic_hash": "3143e003652e848f6ced092f496a405a"
+  },
+  "src/frontend/src/api/source.ts": {
+    "mtime": 1795840329.7969396,
+    "seen": 1798304699.1985219,
+    "ast_hash": "6f72adce26e4d0f4cd95312b0d86e612",
+    "semantic_hash": "6f72adce26e4d0f4cd95312b0d86e612"
+  },
+  "src/frontend/src/api/types.ts": {
+    "mtime": 1795840329.7969396,
+    "seen": 1798304699.1985219,
+    "ast_hash": "f92bdbdd9f7eed45b3cff0fe6cb3c661",
+    "semantic_hash": "f92bdbdd9f7eed45b3cff0fe6cb3c661"
+  },
+  "src/frontend/src/components/AnalysisRail.tsx": {
+    "mtime": 1795840329.7979376,
+    "seen": 1798304699.1985219,
+    "ast_hash": "5b84edf1ffa868d98b48da30cf016537",
+    "semantic_hash": "5b84edf1ffa868d98b48da30cf016537"
+  },
+  "src/frontend/src/components/CalendarStrip.tsx": {
+    "mtime": 1795840329.798941,
+    "seen": 1798304699.1996686,
+    "ast_hash": "311736385a16c16a38edb06d783ca58a",
+    "semantic_hash": "311736385a16c16a38edb06d783ca58a"
+  },
+  "src/frontend/src/components/CalendarTerrain3D.tsx": {
+    "mtime": 1795840329.798941,
+    "seen": 1798304699.1996686,
+    "ast_hash": "204f412a2f203910adcbf336d951dfd2",
+    "semantic_hash": "204f412a2f203910adcbf336d951dfd2"
+  },
+  "src/frontend/src/components/ControlRail.tsx": {
+    "mtime": 1795840329.7999375,
+    "seen": 1798304699.1996686,
+    "ast_hash": "1a1089b7067fc588df7dbd8db217ef54",
+    "semantic_hash": "1a1089b7067fc588df7dbd8db217ef54"
+  },
+  "src/frontend/src/components/DockBar.tsx": {
+    "mtime": 1795840329.7999375,
+    "seen": 1798304699.1996686,
+    "ast_hash": "4d1ea52a11b4f9072072ab704a2253b3",
+    "semantic_hash": "4d1ea52a11b4f9072072ab704a2253b3"
+  },
+  "src/frontend/src/components/Drawer.tsx": {
+    "mtime": 1795840329.7999375,
+    "seen": 1798304699.1996686,
+    "ast_hash": "377071cb8c68a7d637292ccd9bb62c18",
+    "semantic_hash": "377071cb8c68a7d637292ccd9bb62c18"
+  },
+  "src/frontend/src/components/GeoBotChat.tsx": {
+    "mtime": 1798305070.0782592,
+    "seen": 1798305227.4601665,
+    "ast_hash": "676f597311c2967ec666c0b5f9843f56",
+    "semantic_hash": "676f597311c2967ec666c0b5f9843f56"
+  },
+  "src/frontend/src/components/Globe.tsx": {
+    "mtime": 1795840329.8009372,
+    "seen": 1798304699.1996686,
+    "ast_hash": "ce0ee895a784150e2aff25aed1b3f598",
+    "semantic_hash": "ce0ee895a784150e2aff25aed1b3f598"
+  },
+  "src/frontend/src/components/GuidedTour.tsx": {
+    "mtime": 1795840329.8009372,
+    "seen": 1798304699.1996686,
+    "ast_hash": "d0198fa1963329c2259c9ded9af5de19",
+    "semantic_hash": "d0198fa1963329c2259c9ded9af5de19"
+  },
+  "src/frontend/src/components/Lightbox.tsx": {
+    "mtime": 1795840329.801937,
+    "seen": 1798304699.1996686,
+    "ast_hash": "330bc2afbcfe1503a2617b45221399fe",
+    "semantic_hash": "330bc2afbcfe1503a2617b45221399fe"
+  },
+  "src/frontend/src/components/Logo.tsx": {
+    "mtime": 1795840329.801937,
+    "seen": 1798304699.2006638,
+    "ast_hash": "5dd21e30be5d8ae56b253e3cd41bc0ef",
+    "semantic_hash": "5dd21e30be5d8ae56b253e3cd41bc0ef"
+  },
+  "src/frontend/src/components/MapStage.tsx": {
+    "mtime": 1795840329.8029375,
+    "seen": 1798304699.2006638,
+    "ast_hash": "28efef434efb1bd706b18f0e4567eae6",
+    "semantic_hash": "28efef434efb1bd706b18f0e4567eae6"
+  },
+  "src/frontend/src/components/McTropicCoder.tsx": {
+    "mtime": 1795840329.8029375,
+    "seen": 1798304699.2006638,
+    "ast_hash": "2b31edd24b7a3707e08a296da92fd801",
+    "semantic_hash": "2b31edd24b7a3707e08a296da92fd801"
+  },
+  "src/frontend/src/components/McTropicReader.tsx": {
+    "mtime": 1795840329.8039372,
+    "seen": 1798304699.2006638,
+    "ast_hash": "fc81142ca539c903b64c783e6e51f12f",
+    "semantic_hash": "fc81142ca539c903b64c783e6e51f12f"
+  },
+  "src/frontend/src/components/OrbitalLoader.tsx": {
+    "mtime": 1795840329.8039372,
+    "seen": 1798304699.2006638,
+    "ast_hash": "f55e99bf052b38d882534a31bbaf0fea",
+    "semantic_hash": "f55e99bf052b38d882534a31bbaf0fea"
+  },
+  "src/frontend/src/components/Panel.tsx": {
+    "mtime": 1795840329.8039372,
+    "seen": 1798304699.2006638,
+    "ast_hash": "a7170422e92cf11f3c1afb7bac92e741",
+    "semantic_hash": "a7170422e92cf11f3c1afb7bac92e741"
+  },
+  "src/frontend/src/components/PhaseEngines.tsx": {
+    "mtime": 1795840329.8039372,
+    "seen": 1798304699.2006638,
+    "ast_hash": "855020c1bde22e5fdeedf4f056f6bd9b",
+    "semantic_hash": "855020c1bde22e5fdeedf4f056f6bd9b"
+  },
+  "src/frontend/src/components/SiteFooter.tsx": {
+    "mtime": 1795840329.804937,
+    "seen": 1798304699.2006638,
+    "ast_hash": "752fbc5f60504085f281e616ccc85221",
+    "semantic_hash": "752fbc5f60504085f281e616ccc85221"
+  },
+  "src/frontend/src/components/SiteNav.tsx": {
+    "mtime": 1795842253.2489452,
+    "seen": 1798304699.2006638,
+    "ast_hash": "cc75802c5567b8d1822356759d2ef5c1",
+    "semantic_hash": "cc75802c5567b8d1822356759d2ef5c1"
+  },
+  "src/frontend/src/components/SpreadRail.tsx": {
+    "mtime": 1795840329.805937,
+    "seen": 1798304699.2006638,
+    "ast_hash": "637ecbbac928e5896f46b34dfa7cf4d8",
+    "semantic_hash": "637ecbbac928e5896f46b34dfa7cf4d8"
+  },
+  "src/frontend/src/components/Starfield.tsx": {
+    "mtime": 1795840329.805937,
+    "seen": 1798304699.201672,
+    "ast_hash": "ae65e1303221501c5f2b4bf08cdff5b7",
+    "semantic_hash": "ae65e1303221501c5f2b4bf08cdff5b7"
+  },
+  "src/frontend/src/components/TechTerminal.tsx": {
+    "mtime": 1795840329.805937,
+    "seen": 1798304699.201672,
+    "ast_hash": "962ab99502a47bb524a08e660febdc9c",
+    "semantic_hash": "962ab99502a47bb524a08e660febdc9c"
+  },
+  "src/frontend/src/data/conventions.ts": {
+    "mtime": 1795840329.8069372,
+    "seen": 1798304699.201672,
+    "ast_hash": "264dfba79fd547890a9546656f663175",
+    "semantic_hash": "264dfba79fd547890a9546656f663175"
+  },
+  "src/frontend/src/data/landmask.ts": {
+    "mtime": 1795840329.8069372,
+    "seen": 1798304699.201672,
+    "ast_hash": "6d993593ce191304f117e870bebaecee",
+    "semantic_hash": "6d993593ce191304f117e870bebaecee"
+  },
+  "src/frontend/src/data/team.ts": {
+    "mtime": 1795840329.8069372,
+    "seen": 1798304699.201672,
+    "ast_hash": "8ee2ded184194bab09d8d67933e8d917",
+    "semantic_hash": "8ee2ded184194bab09d8d67933e8d917"
+  },
+  "src/frontend/src/data/tech.ts": {
+    "mtime": 1795840329.807937,
+    "seen": 1798304699.201672,
+    "ast_hash": "d4ceb0aa2cdbaada987a3e0e7ff18a63",
+    "semantic_hash": "d4ceb0aa2cdbaada987a3e0e7ff18a63"
+  },
+  "src/frontend/src/lib/basemap.ts": {
+    "mtime": 1795840329.807937,
+    "seen": 1798304699.201672,
+    "ast_hash": "bab4d2060e0434719649049f0e3c62ef",
+    "semantic_hash": "bab4d2060e0434719649049f0e3c62ef"
+  },
+  "src/frontend/src/lib/calendar.ts": {
+    "mtime": 1795840329.8089373,
+    "seen": 1798304699.201672,
+    "ast_hash": "03d91b182c1cf18da39be24b55a3831c",
+    "semantic_hash": "03d91b182c1cf18da39be24b55a3831c"
+  },
+  "src/frontend/src/lib/csv.ts": {
+    "mtime": 1795840329.8089373,
+    "seen": 1798304699.201672,
+    "ast_hash": "e309e76e590df1ba04e84868f1b7c65d",
+    "semantic_hash": "e309e76e590df1ba04e84868f1b7c65d"
+  },
+  "src/frontend/src/lib/drawMcTropicAdrift.ts": {
+    "mtime": 1795840329.8089373,
+    "seen": 1798304699.2026742,
+    "ast_hash": "e4810434f06e33f225d1283b0ef80c63",
+    "semantic_hash": "e4810434f06e33f225d1283b0ef80c63"
+  },
+  "src/frontend/src/lib/fixtures.ts": {
+    "mtime": 1795840329.8099375,
+    "seen": 1798304699.2026742,
+    "ast_hash": "e31cec289222800e5d6c0466dad045de",
+    "semantic_hash": "e31cec289222800e5d6c0466dad045de"
+  },
+  "src/frontend/src/lib/geo.ts": {
+    "mtime": 1795840329.8109367,
+    "seen": 1798304699.2026742,
+    "ast_hash": "e0781f80912edf22928abb3b53fed018",
+    "semantic_hash": "e0781f80912edf22928abb3b53fed018"
+  },
+  "src/frontend/src/lib/gif.ts": {
+    "mtime": 1795840329.8109367,
+    "seen": 1798304699.2026742,
+    "ast_hash": "2ee62fa8f67b2bf0bd5724940c775333",
+    "semantic_hash": "2ee62fa8f67b2bf0bd5724940c775333"
+  },
+  "src/frontend/src/lib/palette.ts": {
+    "mtime": 1795840329.8119369,
+    "seen": 1798304699.2026742,
+    "ast_hash": "9bb8553ba2fda6226858fccaa3894ebb",
+    "semantic_hash": "9bb8553ba2fda6226858fccaa3894ebb"
+  },
+  "src/frontend/src/lib/reveal.ts": {
+    "mtime": 1795840329.8119369,
+    "seen": 1798304699.2026742,
+    "ast_hash": "08a9ccdc7dc411c0c0b9ed472a17d380",
+    "semantic_hash": "08a9ccdc7dc411c0c0b9ed472a17d380"
+  },
+  "src/frontend/src/lib/router.ts": {
+    "mtime": 1795842251.740856,
+    "seen": 1798304699.2026742,
+    "ast_hash": "398d2b4a8904d836631085a5c896fcf3",
+    "semantic_hash": "398d2b4a8904d836631085a5c896fcf3"
+  },
+  "src/frontend/src/lib/spread.ts": {
+    "mtime": 1795840329.8129368,
+    "seen": 1798304699.2026742,
+    "ast_hash": "8f46fd64dd4ed0fef857dd3e94c17608",
+    "semantic_hash": "8f46fd64dd4ed0fef857dd3e94c17608"
+  },
+  "src/frontend/src/lib/spreadGif.ts": {
+    "mtime": 1795840329.8129368,
+    "seen": 1798304699.2026742,
+    "ast_hash": "59c643e0444eb318ad31000a64fb96d5",
+    "semantic_hash": "59c643e0444eb318ad31000a64fb96d5"
+  },
+  "src/frontend/src/lib/spreadReport.ts": {
+    "mtime": 1795840329.8129368,
+    "seen": 1798304699.2026742,
+    "ast_hash": "83ac280f7aca57334315496caf910d21",
+    "semantic_hash": "83ac280f7aca57334315496caf910d21"
+  },
+  "src/frontend/src/lib/starfield.ts": {
+    "mtime": 1795840329.813937,
+    "seen": 1798304699.20367,
+    "ast_hash": "3c27799b565338bdfa1110536f9e24b0",
+    "semantic_hash": "3c27799b565338bdfa1110536f9e24b0"
+  },
+  "src/frontend/src/lib/utm.ts": {
+    "mtime": 1795840329.813937,
+    "seen": 1798304699.20367,
+    "ast_hash": "5c4902f28461452855c68eb239aba450",
+    "semantic_hash": "5c4902f28461452855c68eb239aba450"
+  },
+  "src/frontend/src/main.tsx": {
+    "mtime": 1795840329.813937,
+    "seen": 1798304699.20367,
+    "ast_hash": "2338b022ad0bb869f93cc2ea5c8d7716",
+    "semantic_hash": "2338b022ad0bb869f93cc2ea5c8d7716"
+  },
+  "src/frontend/src/pages/Conventions.tsx": {
+    "mtime": 1795840329.8151772,
+    "seen": 1798304699.20367,
+    "ast_hash": "6b84cfb63393343cacbfdac6426c63fa",
+    "semantic_hash": "6b84cfb63393343cacbfdac6426c63fa"
+  },
+  "src/frontend/src/pages/GeoBotAncash.tsx": {
+    "mtime": 1798305070.0591927,
+    "seen": 1798305227.4820747,
+    "ast_hash": "8369fbf3beb1510e9232f70a2857e490",
+    "semantic_hash": "8369fbf3beb1510e9232f70a2857e490"
+  },
+  "src/frontend/src/pages/Landing.tsx": {
+    "mtime": 1795840329.8161826,
+    "seen": 1798304699.20367,
+    "ast_hash": "f232be5257cc847efd2c7d17844ce20a",
+    "semantic_hash": "f232be5257cc847efd2c7d17844ce20a"
+  },
+  "src/frontend/src/pages/MapTool.tsx": {
+    "mtime": 1795840329.8161826,
+    "seen": 1798304699.20367,
+    "ast_hash": "ea2fbdf996b438616ac206f3583569eb",
+    "semantic_hash": "ea2fbdf996b438616ac206f3583569eb"
+  },
+  "src/frontend/src/pages/TechStack.tsx": {
+    "mtime": 1795840329.8171816,
+    "seen": 1798304699.20367,
+    "ast_hash": "ac0ba917ac8e5e6059ef4abf5f2eed33",
+    "semantic_hash": "ac0ba917ac8e5e6059ef4abf5f2eed33"
+  },
+  "src/frontend/src/styles/geobot.css": {
+    "mtime": 1796138302.0364826,
+    "seen": 1798304699.20367,
+    "ast_hash": "79d0d9bb5a263bc7acdee9f94ac7f7fe",
+    "semantic_hash": "79d0d9bb5a263bc7acdee9f94ac7f7fe",
+    "ast_empty": true
+  },
+  "src/frontend/src/styles/global.css": {
+    "mtime": 1795842258.7900288,
+    "seen": 1798304699.20367,
+    "ast_hash": "c1d79f98ad5c2904e883f658c68338cc",
+    "semantic_hash": "c1d79f98ad5c2904e883f658c68338cc",
+    "ast_empty": true
+  },
+  "src/frontend/src/styles/landing.css": {
+    "mtime": 1795840329.8182,
+    "seen": 1798304699.20367,
+    "ast_hash": "36ec444f295ee7ea5c2e2c345c5a9bf2",
+    "semantic_hash": "36ec444f295ee7ea5c2e2c345c5a9bf2",
+    "ast_empty": true
+  },
+  "src/frontend/src/styles/tech.css": {
+    "mtime": 1795840329.8191845,
+    "seen": 1798304699.20367,
+    "ast_hash": "8bcfbbaffeaffce469020142c713f409",
+    "semantic_hash": "8bcfbbaffeaffce469020142c713f409",
+    "ast_empty": true
+  },
+  "src/frontend/src/vite-env.d.ts": {
+    "mtime": 1795840329.8191845,
+    "seen": 1798304699.20367,
+    "ast_hash": "8f68c27c3fc38817b2726b20e2d4f1ee",
+    "semantic_hash": "8f68c27c3fc38817b2726b20e2d4f1ee"
+  },
+  "src/frontend/tsconfig.json": {
+    "mtime": 1795840329.8191845,
+    "seen": 1798304699.2046676,
+    "ast_hash": "c8ccea5ed1696d0445e06155f0503424",
+    "semantic_hash": "c8ccea5ed1696d0445e06155f0503424"
+  },
+  "src/frontend/vite.config.ts": {
+    "mtime": 1795863051.637609,
+    "seen": 1798304699.2046676,
+    "ast_hash": "0e1cb84a1a5c3aff97e62d517a913a65",
+    "semantic_hash": "0e1cb84a1a5c3aff97e62d517a913a65"
+  },
+  "src/gee/check_common_dates.js": {
+    "mtime": 1795840329.8206434,
+    "seen": 1798304699.2046676,
+    "ast_hash": "740a3661499fa00698ce7e08af05a4d0",
+    "semantic_hash": "740a3661499fa00698ce7e08af05a4d0"
+  },
+  "src/gee/environmental_context.js": {
+    "mtime": 1795840329.8214676,
+    "seen": 1798304699.2046676,
+    "ast_hash": "648a0c4fdcf788aa4e94f8a743785641",
+    "semantic_hash": "648a0c4fdcf788aa4e94f8a743785641"
+  },
+  "src/gee/environmental_daily.js": {
+    "mtime": 1795840329.8214676,
+    "seen": 1798304699.2046676,
+    "ast_hash": "5fd5d0cfed34458db58a1b95136321d4",
+    "semantic_hash": "5fd5d0cfed34458db58a1b95136321d4"
+  },
+  "src/gee/gee_verified_dates.json": {
+    "mtime": 1795840330.539569,
+    "seen": 1798304699.2046676,
+    "ast_hash": "ee9116e67625beebd323118d0cac4695",
+    "semantic_hash": "ee9116e67625beebd323118d0cac4695",
+    "ast_empty": true
+  },
+  "src/gee/geobot_ancash_rf.py": {
+    "mtime": 1798305070.0399878,
+    "seen": 1798305227.4860854,
+    "ast_hash": "6cde1bbf7a7eeb4921e401fd7e4a3d92",
+    "semantic_hash": "6cde1bbf7a7eeb4921e401fd7e4a3d92"
+  },
+  "src/gee/hotspots_pipeline.js": {
+    "mtime": 1795840330.539569,
+    "seen": 1798304699.2046676,
+    "ast_hash": "814098d266a5483c583f5b8db79ab7d0",
+    "semantic_hash": "814098d266a5483c583f5b8db79ab7d0"
+  },
+  "src/gee/prepare_peru_layers.py": {
+    "mtime": 1795840330.539569,
+    "seen": 1798304699.2046676,
+    "ast_hash": "fc97577ad207cf976dfa3c09ce4106e4",
+    "semantic_hash": "fc97577ad207cf976dfa3c09ce4106e4"
+  },
+  "src/gee/prepare_ucayali_layers.py": {
+    "mtime": 1795840330.5406618,
+    "seen": 1798304699.2046676,
+    "ast_hash": "3564b2abd392a666a839aca3079b0268",
+    "semantic_hash": "3564b2abd392a666a839aca3079b0268"
+  },
+  "src/gee/ucayali_common_window_export.js": {
+    "mtime": 1795840330.5406618,
+    "seen": 1798304699.2056668,
+    "ast_hash": "118d2d2204408b97af97ce8b68668530",
+    "semantic_hash": "118d2d2204408b97af97ce8b68668530"
+  },
+  "tests/acceptance/test_mvp_acceptance.py": {
+    "mtime": 1795840330.5423546,
+    "seen": 1798304699.2056668,
+    "ast_hash": "15374d10309f392873970e4928e130c8",
+    "semantic_hash": "15374d10309f392873970e4928e130c8"
+  },
+  "tests/smoke_test.py": {
+    "mtime": 1795840330.5428927,
+    "seen": 1798304699.2056668,
+    "ast_hash": "b81073b0c027cc13dd8c9b53192e9848",
+    "semantic_hash": "b81073b0c027cc13dd8c9b53192e9848"
+  },
+  "tests/test_analytics.py": {
+    "mtime": 1795840330.5434191,
+    "seen": 1798304699.2056668,
+    "ast_hash": "bb56f2cc0480522049e1cb74451d4753",
+    "semantic_hash": "bb56f2cc0480522049e1cb74451d4753"
+  },
+  "tests/test_geobot_opt16_audit.py": {
+    "mtime": 1798305070.0923862,
+    "seen": 1798305227.488091,
+    "ast_hash": "e30b7241ae28dbb4b8cb36a483b7a143",
+    "semantic_hash": "e30b7241ae28dbb4b8cb36a483b7a143"
+  },
+  "tests/test_spread_model.py": {
+    "mtime": 1795840330.544912,
+    "seen": 1798304699.2056668,
+    "ast_hash": "9763d45185fd2ab21da7c84cc3471234",
+    "semantic_hash": "9763d45185fd2ab21da7c84cc3471234"
+  },
+  "data/processed/spread_outputs/pronostico_48h.mp4": {
+    "mtime": 1795840329.7056441,
+    "seen": 1798304699.2056668,
+    "ast_hash": "b0a4c131c52444578a8063de58260e6a",
+    "semantic_hash": "b0a4c131c52444578a8063de58260e6a"
+  },
+  "src/frontend/package-lock.json": {
+    "mtime": 1795842317.6179624,
+    "seen": 1798304699.2056668,
+    "ast_hash": "578b71778a0079c0d0e90da9d3755ed3",
+    "semantic_hash": "578b71778a0079c0d0e90da9d3755ed3"
+  }
+}

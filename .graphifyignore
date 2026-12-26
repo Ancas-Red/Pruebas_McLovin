@@ -1,0 +1,19 @@
+# Auto-managed exclusions for Graphify (local AST)
+.git/
+node_modules/
+.venv/
+.venv_*/
+venv/
+dist/
+build/
+target/
+__pycache__/
+.cache/
+_cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.next/
+.nuxt/
+graphify-out/
+*.pyc

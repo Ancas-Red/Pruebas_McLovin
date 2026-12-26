@@ -18,7 +18,7 @@ services:
       - key: GEOBOT_OPT16_STACK_ASSET_ID
         value: projects/geobot-ancash-2026/assets/experimental_v33/GeoBot_Ancash_OPT16_Definitivo_Stack_30m_v2
       - key: GEOBOT_BACKGROUND_POINTS
-        value: "170"
+        value: "0"
       - key: GEOBOT_PUBLIC_READONLY
         value: "1"
       - key: GEE_SERVICE_ACCOUNT_JSON

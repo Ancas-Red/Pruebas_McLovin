@@ -39,9 +39,15 @@ def is_chat_configured() -> bool:
 def check_rate_limit(client_ip: str) -> None:
     now = time.monotonic()
     with _RATE_LOCK:
+        expired_keys: list[str] = []
+        for key, q in _RATE_BUCKETS.items():
+            while q and (now - q[0]) > 60.0:
+                q.popleft()
+            if not q:
+                expired_keys.append(key)
+        for key in expired_keys:
+            del _RATE_BUCKETS[key]
         bucket = _RATE_BUCKETS[client_ip or "anon"]
-        while bucket and (now - bucket[0]) > 60.0:
-            bucket.popleft()
         if len(bucket) >= _MAX_REQ_PER_MIN:
             raise PermissionError("Has superado el límite temporal de consultas (20/min). Espera unos segundos.")
         bucket.append(now)

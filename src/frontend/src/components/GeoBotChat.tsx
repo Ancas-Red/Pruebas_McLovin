@@ -32,7 +32,7 @@ export function GeoBotChat({
       id: "welcome",
       role: "assistant",
       text:
-        "Hola, soy GeoBot IA (gemini-3.8-flash). Puedo explicarte el resultado del punto o área que selecciones en el mapa, las 17 variables, el índice de Gini, la campana de variabilidad o cómo descargar las capas SIG en EPSG:32718.",
+        "Hola, soy GeoBot IA (gemini-3.8-flash). Puedo explicarte el resultado del punto o área que selecciones en el mapa, las 16 variables (OPT16), el índice de Gini, la campana de variabilidad o cómo descargar las capas SIG en EPSG:32718.",
     },
   ]);
 

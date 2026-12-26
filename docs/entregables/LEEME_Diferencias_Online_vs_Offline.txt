@@ -1,0 +1,68 @@
+================================================================================
+GEOBOT ÁNCASH (MODELO RF OPT16 · 16 VARIABLES · EPSG:32718 · FIA-UNI)
+GUÍA DE DIFERENCIAS: VERSIÓN ONLINE VS. VERSIÓN HTML PORTABLE (OFFLINE)
+================================================================================
+
+Este documento aclara las diferencias técnicas normales entre la plataforma web
+conectada (Online) y el archivo portátil GeoBot_Ancash_Portable_Offline.html,
+para confirmar que todos los resultados científicos y funcionales son auténticos
+y que no existe ningún fallo en la versión portátil.
+
+--------------------------------------------------------------------------------
+1. LO QUE ES EXACTAMENTE IGUAL EN AMBAS VERSIONES
+--------------------------------------------------------------------------------
+Ambas versiones ejecutan la misma interfaz oficial y muestran los mismos datos
+verificados del modelo definitivo GeoBot Áncash OPT16:
+- Modelo Random Forest OPT16: 16 variables ambientales sin colinealidad
+  (Max_VIF = 2.93), 100 árboles de decisión, 170 botaderos OEFA y 170
+  pseudoausencias (340 muestras en 65 bloques espaciales de 25 x 25 km).
+- Métricas oficiales: Accuracy 95,89 % y ROC-AUC 0.9955 en GEE (Hist73);
+  ROC-AUC 0.9497 en Nested Spatial CV 5x4; variable principal Dist_Vias.
+- Cartografía y capas: mapa de susceptibilidad OPT16 + 18 capas temáticas,
+  20 provincias INEI, 65 bloques 25x25 km y 170 puntos OEFA.
+- Casos de contraste verificados:
+  * Relleno Sanitario de Pongor (Independencia): 89,2 % (CAT-5 · Muy alta)
+  * Celda Transitoria El Santa (Km 413): 40,5 % (CAT-3 · Media)
+  * Pampa La Carbonera (Nuevo Chimbote): 74,3 % (CAT-4 · Alta)
+- Pestañas completas: Exploración, Validación (campana de variabilidad y
+  protocolos), Modelo IA (importancia Gini/Permutación, VIF y los 100 árboles),
+  Metodología y Experimentos (1 055 configuraciones y 8 algoritmos).
+- Descargas SIG vectoriales: GeoJSON, Shapefile (.zip en EPSG:32718),
+  GeoPackage (.gpkg) y CSV funcionando directamente desde el navegador.
+
+--------------------------------------------------------------------------------
+2. DIFERENCIAS NORMALES POR FUNCIONAR SIN SERVIDOR (MODO PORTABLE)
+--------------------------------------------------------------------------------
+Para que el archivo .html pueda abrirse con doble clic en cualquier ordenador sin
+instalar servidores ni exponer claves privadas, existen 3 diferencias esperadas:
+
+A) Evaluación de puntos libres, radios y polígonos:
+   - Versión Online: consulta en tiempo real el píxel exacto de 30 m en Google
+     Earth Engine (GEE).
+   - Versión Portable (.html): utiliza constantes reales pre-capturadas desde
+     GEE (las 20 provincias exactas, los 3 casos de contraste exactos, 489
+     puntos reales muestreados en Áncash, 340 muestras del modelo y el mapa
+     ráster OPT16 embebido). Al hacer clic en cualquier coordenada libre,
+     aproxima el valor del mapa y las variables de la zona sin necesitar cuenta
+     ni cuota de GEE.
+
+B) Asistente "GeoBot IA":
+   - Versión Online: conecta con la API de Gemini para responder preguntas
+     abiertas generativas.
+   - Versión Portable (.html): por seguridad no incluye ninguna clave API
+     privada dentro del archivo; en su lugar responde de manera inmediata sobre
+     cualquiera de las 20 provincias, los 3 casos de contraste, el punto o área
+     que acabas de evaluar y las métricas/variables de OPT16.
+
+C) Descargas de capas ráster e internet para mapas base:
+   - En la versión Portable las capas vectoriales se descargan en GeoJSON,
+     Shapefile (.zip), GeoPackage (.gpkg) y CSV; las capas ráster temáticas se
+     descargan como imagen PNG de alta resolución (la exportación GeoTIFF a
+     30 m requiere el motor de Google Earth Engine en el servidor Online).
+   - Los mapas base satelitales de fondo (Google Satellite / Esri / OSM) usan
+     conexión a internet para mostrar la fotografía aérea de fondo; todas las
+     capas y datos de GeoBot Áncash funcionan incluso sin internet.
+
+================================================================================
+Equipo GeoBot Áncash · Curso GA-144-E · Facultad de Ingeniería Ambiental (UNI)
+================================================================================

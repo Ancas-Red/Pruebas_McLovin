@@ -1022,8 +1022,11 @@ def get_active_stack_image():
         opt16_img = ee.Image(asset_id)
         susc_band = opt16_img.select(["Susceptibilidad_OPT16"], ["Susceptibilidad"])
         # Adjunta NDBI y Anom_Termica del stack base únicamente como capas informativas (used_in_rf=False)
-        info_bands = ee.Image(STACK_ASSET_ID).select(BANDAS_INFORMATIVAS)
-        return ee.Image.cat([susc_band, opt16_img.select(BANDAS_OPT16), info_bands]).toFloat(), "precomputed_asset", asset_id
+        try:
+            info_bands = ee.Image(STACK_ASSET_ID).select(BANDAS_INFORMATIVAS)
+            return ee.Image.cat([susc_band, opt16_img.select(BANDAS_OPT16), info_bands]).toFloat(), "precomputed_asset", asset_id
+        except Exception:
+            return ee.Image.cat([susc_band, opt16_img.select(BANDAS_OPT16)]).toFloat(), "precomputed_asset", asset_id
     if asset_id:
         base_img = ee.Image(asset_id)
         dist_rrss = ee.FeatureCollection(DISTRITOS_RRSS_ASSET_ID)
@@ -1034,6 +1037,8 @@ def get_active_stack_image():
             .rename("Cob_Disp_Adec")
         )
         return base_img.addBands(cob_disp_adec, overwrite=True).toFloat(), "precomputed_asset", asset_id
+    if os.getenv("GEOBOT_PUBLIC_READONLY", "0").strip().lower() in {"1", "true", "yes"}:
+        raise RuntimeError("Asset OPT16 no disponible en modo público readonly.")
     pipe = _get_session_pipeline()
     return pipe["full_stack"], "gee_live_on_the_fly", None
 
@@ -1264,6 +1269,7 @@ def build_and_save_model_cache(
     lst_stats = bundle.get("lst_oefa_stats") or {}
     payload = {
         "schema_version": "2.0",
+        "model_version": MODEL_VERSION,
         "source": "gee_live_sync_170_balanced",
         "trees_synced": True,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -1345,14 +1351,17 @@ def build_and_save_model_cache(
 
 
 def start_asset_export(
-    asset_id: str = STACK_ASSET_ID,
+    asset_id: str = STACK_ASSET_OPT16_ID,
     background_points: int = DEFAULT_BG_POINTS,
 ) -> dict[str, Any]:
     ee = _import_ee()
     pipe = build_feature_stack_and_training(background_points=background_points)
+    export_image = pipe["full_stack"]
+    if asset_id == STACK_ASSET_OPT16_ID:
+        export_image = export_image.regexpRename("^Susceptibilidad$", "Susceptibilidad_OPT16")
     task = ee.batch.Export.image.toAsset(
-        image=pipe["full_stack"],
-        description="Asset_GeoBot_Ancash_17Vars_Stack_30m_v170",
+        image=export_image,
+        description="Asset_GeoBot_Ancash_OPT16_Stack_30m_v2",
         assetId=asset_id,
         region=pipe["geom_ancash"],
         scale=30,

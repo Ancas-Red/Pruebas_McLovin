@@ -1382,7 +1382,7 @@ export function GeoBotAncash() {
                 ) : (
                   <>
                     <div className="gb-dl-field">
-                      <label htmlFor="dl-ras-select">Capa raster de GEE (18 disponibles)</label>
+                      <label htmlFor="dl-ras-select">Capa raster de GEE (19 disponibles)</label>
                       <select
                         id="dl-ras-select"
                         className="gb-select"
@@ -2352,13 +2352,13 @@ export function GeoBotAncash() {
                             </td>
                             <td>{isPendingAtl ? "—" : accVal ?? "—"}</td>
                             <td>
-                              {isPendingAtl
-                                ? "—"
+                              {isPendingAtl || selectedProtocol !== "Hist73"
+                                ? "— / —"
                                 : py?.Hist73_F1 !== null && py?.Hist73_F1 !== undefined
                                   ? `${py.Hist73_F1.toFixed(4)} / ${py.Hist73_Kappa?.toFixed(4) ?? "—"}`
                                   : gee
                                     ? `${gee.f1.toFixed(4)} / ${gee.kappa.toFixed(4)}`
-                                    : "—"}
+                                    : "— / —"}
                             </td>
                             <td>
                               {isPendingAtl
@@ -3788,7 +3788,11 @@ export function GeoBotAncash() {
               </p>
               <p style={{ margin: 0 }}>
                 <strong style={{ color: "var(--fg)" }}>4. Validación y Modelo IA:</strong> navega en la barra inferior
-                para revisar la curva ROC (0,9959), la matriz de confusión, cómo influye la importancia relativa en los
+                para revisar la curva ROC (
+                {typeof metrics?.metrics?.roc_auc === "number"
+                  ? metrics.metrics.roc_auc.toFixed(4).replace(".", ",")
+                  : "OPT16"}
+                ), la matriz de confusión, cómo influye la importancia relativa en los
                 100 árboles y la trazabilidad de fechas/deltas (2020 → 2025).
               </p>
             </div>

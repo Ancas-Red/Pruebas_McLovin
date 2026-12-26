@@ -6,6 +6,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -13,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.backend.app.main import app  # noqa: E402
+from src.backend.app.geobot_main import app  # noqa: E402
 
 OPT16_VARIABLES = {
     "NDVI",
@@ -138,6 +139,18 @@ class TestGeoBotOPT16Audit(unittest.TestCase):
         self.assertTrue(used_features, "El árbol 1 debe tener al menos un nodo de corte")
         self.assertTrue(used_features.issubset(OPT16_VARIABLES), f"Variables inesperadas: {used_features - OPT16_VARIABLES}")
         self.assertTrue(used_features.isdisjoint(EXCLUDED_VARIABLES))
+
+    def test_readonly_blocks_admin_posts_and_tiles_asset(self) -> None:
+        with patch.dict(os.environ, {"GEOBOT_PUBLIC_READONLY": "1", "GEOBOT_ADMIN_TOKEN": ""}, clear=False):
+            sync_resp = self.client.post("/api/v1/geobot/sync-cache", json={"confirm_quota": True})
+            self.assertEqual(sync_resp.status_code, 403, f"sync-cache debió devolver 403: {sync_resp.text}")
+            export_resp = self.client.post("/api/v1/geobot/export-asset", json={"confirm_quota": True})
+            self.assertEqual(export_resp.status_code, 403, f"export-asset debió devolver 403: {export_resp.text}")
+
+            tiles_resp = self.client.get("/api/v1/geobot/tiles?layer=susceptibilidad")
+            self.assertEqual(tiles_resp.status_code, 200)
+            active_asset = tiles_resp.json().get("active_asset") or ""
+            self.assertIn("GeoBot_Ancash_OPT16_Definitivo_Stack_30m_v2", active_asset)
 
 
 if __name__ == "__main__":

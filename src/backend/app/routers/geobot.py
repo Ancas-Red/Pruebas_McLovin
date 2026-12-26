@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,18 @@ router = APIRouter(prefix="/api/v1/geobot", tags=["GeoBot Áncash"])
 
 def _is_public_readonly() -> bool:
     return os.getenv("GEOBOT_PUBLIC_READONLY", "0").strip().lower() in {"1", "true", "yes"}
+
+
+def _require_admin_in_readonly(request: Request) -> None:
+    if not _is_public_readonly():
+        return
+    expected = os.getenv("GEOBOT_ADMIN_TOKEN", "").strip()
+    provided = (request.headers.get("X-Admin-Token") or "").strip()
+    if not expected or not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(
+            status_code=403,
+            detail="Operación administrativa bloqueada en modo público.",
+        )
 
 ROOT = Path(__file__).resolve().parents[4]
 GEOBOT_DIR = ROOT / "data" / "processed" / "geobot"
@@ -97,7 +110,13 @@ def geobot_status():
 @router.get("/metrics")
 def geobot_metrics():
     cache = _load_model_cache()
-    return {k: v for k, v in cache.items() if k != "trees_raw"}
+    payload = {k: v for k, v in cache.items() if k != "trees_raw"}
+    payload["model_version"] = (
+        cache.get("model_version")
+        or (cache.get("model_config") or {}).get("model_version")
+        or "OPT16"
+    )
+    return payload
 
 
 @router.get("/models/registry")
@@ -142,7 +161,7 @@ def geobot_variability(split: str = "all"):
 
 @router.get("/tree-order")
 def geobot_tree_order():
-    """Orden real de decisión de las 17 variables en los 100 árboles del Random Forest (0 EECU)."""
+    """Orden real de decisión de las 16 variables (OPT16) en los 100 árboles del Random Forest (0 EECU)."""
     cache = _load_model_cache()
     return rf_analytics.compute_tree_decision_order(cache)
 
@@ -180,12 +199,8 @@ class QuotaConfirmRequest(BaseModel):
 
 
 @router.post("/sync-cache")
-def geobot_sync_cache(body: QuotaConfirmRequest | None = None):
-    if _is_public_readonly() and not (body and body.confirm_quota):
-        raise HTTPException(
-            status_code=403,
-            detail="Debes confirmar el aviso de consumo de cuota EECU del grupo para ejecutar esta acción.",
-        )
+def geobot_sync_cache(request: Request, body: QuotaConfirmRequest | None = None):
+    _require_admin_in_readonly(request)
     try:
         data = gee_rf.build_and_save_model_cache(CACHE_PATH, SAMPLES_GEOJSON, BLOCKS_GEOJSON)
         return {
@@ -199,12 +214,8 @@ def geobot_sync_cache(body: QuotaConfirmRequest | None = None):
 
 
 @router.post("/export-asset")
-def geobot_export_asset(body: QuotaConfirmRequest | None = None):
-    if _is_public_readonly() and not (body and body.confirm_quota):
-        raise HTTPException(
-            status_code=403,
-            detail="Debes confirmar el aviso de consumo de cuota EECU del grupo para ejecutar esta acción.",
-        )
+def geobot_export_asset(request: Request, body: QuotaConfirmRequest | None = None):
+    _require_admin_in_readonly(request)
     try:
         return gee_rf.start_asset_export()
     except Exception as exc:
@@ -236,7 +247,7 @@ def geobot_samples_geojson():
 
 @router.get("/susceptibilidad-overlay.png")
 def geobot_susceptibilidad_overlay():
-    """Sirve el mosaico raster pre-renderizado de susceptibilidad (17 variables) sin consumir cuota GEE."""
+    """Sirve el mosaico raster pre-renderizado de susceptibilidad (16 variables (OPT16)) sin consumir cuota GEE."""
     png_path = GEOBOT_DIR / "susceptibilidad_overlay.png"
     if not png_path.exists():
         raise HTTPException(status_code=404, detail="Overlay local no encontrado")
@@ -245,7 +256,7 @@ def geobot_susceptibilidad_overlay():
 
 @router.get("/overlay/{layer_key}.png")
 def geobot_layer_overlay(layer_key: str):
-    """Sirve cualquier capa temática pre-renderizada (susceptibilidad o 17 variables) sin consumir cuota GEE."""
+    """Sirve cualquier capa temática pre-renderizada (susceptibilidad o 16 variables (OPT16)) sin consumir cuota GEE."""
     if layer_key not in gee_rf.LAYER_CONFIGS:
         raise HTTPException(status_code=404, detail="Capa no encontrada")
     png_path = (
@@ -297,7 +308,7 @@ def _build_local_overlay_payload(layer_key: str) -> dict | None:
     }
     return {
         "mode": "local_raster_overlay",
-        "active_asset": gee_rf.STACK_ASSET_ID,
+        "active_asset": gee_rf.STACK_ASSET_OPT16_ID,
         "cached_at": "",
         "ttl_seconds": 86400,
         "layer_key": layer_key,
@@ -335,6 +346,8 @@ def _ensure_tiles_used_in_rf(payload: dict[str, Any]) -> dict[str, Any]:
 
 @router.get("/tiles")
 def geobot_tiles(layer: str = "susceptibilidad", refresh: bool = False):
+    if _is_public_readonly() and refresh:
+        refresh = False
     if not refresh:
         local_payload = _build_local_overlay_payload(layer)
         if local_payload is not None:
@@ -353,6 +366,8 @@ def geobot_tiles(layer: str = "susceptibilidad", refresh: bool = False):
 @router.get("/contrast-cases")
 def geobot_contrast_cases(refresh: bool = False):
     """Evalúa los 3 casos de contraste en Áncash en vivo desde el Asset activo."""
+    if _is_public_readonly() and refresh:
+        refresh = False
     try:
         return {"cases": gee_rf.get_contrast_cases(force_refresh=refresh)}
     except Exception as exc:
@@ -430,6 +445,12 @@ def geobot_evaluate(req: EvaluateRequest):
     if (lat is None or lon is None) and req.utm_east is not None and req.utm_north is not None:
         lat, lon = gee_rf.utm18s_to_wgs84(req.utm_east, req.utm_north)
 
+    if req.polygon and len(req.polygon) > 100:
+        raise HTTPException(
+            status_code=400,
+            detail="El polígono excede el máximo permitido de 100 vértices.",
+        )
+
     if req.polygon and len(req.polygon) >= 3:
         try:
             return _ensure_opt16_eval_payload(gee_rf.evaluate_area(polygon=req.polygon))
@@ -467,7 +488,11 @@ class ChatRequest(BaseModel):
 @router.post("/chat")
 def geobot_chat_endpoint(req: ChatRequest, request: Request):
     """Asistente conversacional en tiempo real con Gemini (gemini-3.8-flash)."""
-    client_ip = request.client.host if request.client else "anon"
+    forwarded_for = (request.headers.get("X-Forwarded-For") or "").strip()
+    if forwarded_for:
+        client_ip = forwarded_for.split(",", 1)[0].strip() or (request.client.host if request.client else "anon")
+    else:
+        client_ip = request.client.host if request.client else "anon"
     try:
         geobot_chat.check_rate_limit(client_ip)
         cache = _load_model_cache()
